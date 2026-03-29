@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .alert-card {
+        background: #fef2f2;
+        border-left: 4px solid #ef4444;
+        padding: 15px;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        animation: slideDown 0.5s ease-out;
+    }
+
+    .alert-content strong {
+        color: #b91c1c;
+        font-size: 1.1rem;
+    }
+
+    .alert-content p {
+        margin: 5px 0 0;
+        color: #7f1d1d;
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Decrypt Overlay in Alerts */
+    .encrypted-alert {
+        filter: blur(4px);
+        user-select: none;
+        pointer-events: none;
+        background: #e5e7eb;
+    }
+
+    /* Pass Key Modal Special */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(5px);
+        z-index: 2000;
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    .passkey-display {
+        background: #000;
+        color: #0f0;
+        font-family: monospace;
+        padding: 20px;
+        border: 2px solid #0f0;
+        border-radius: 10px;
+        text-align: center;
+        width: 100%;
+        max-width: 400px;
+        margin: auto;
+    }
+
+    .passkey-input {
+        background: #111;
+        border: 1px solid #0f0;
+        color: #0f0;
+        padding: 10px;
+        font-size: 1.2rem;
+        text-align: center;
+        width: 100%;
+        margin-top: 15px;
+        outline: none;
+    }
+
+    .passkey-btn {
+        background: #0f0;
+        color: #000;
+        font-weight: bold;
+        padding: 10px 20px;
+        border: none;
+        cursor: pointer;
+        margin-top: 15px;
+        width: 100%;
+    }
+</style>
+
+<div class="header-section"
+    style="margin-bottom: 30px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+        <h2 style="margin-bottom: 5px;"><i class="fas fa-stethoscope"></i> Doctor Dashboard</h2>
+        <p style="color: var(--text-muted); margin: 0;">Welcome back, <strong>Dr. {{ doctor.username|capitalize
+                }}</strong></p>
+    </div>
+    <div style="text-align: right;">
+        <span class="badge badge-blue">{{ patients|length }} Assigned Patients</span>
+    </div>
+</div>
+
+<!-- URGENT ALERTS SECTION -->
+{% if alerts %}
+<div style="margin-bottom: 30px; position:relative;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+        <h3 style="color: #ef4444; display: flex; align-items: center; gap: 10px; margin:0;">
+            <i class="fas fa-bell" style="animation: pulse-red 2s infinite;"></i> Urgent Alerts
+        </h3>
+
+        <!-- Decrypt Button -->
+        <button id="decryptAlertsBtn" onclick="promptPassKey()" class="btn"
+            style="background: #000; color: #0f0; border: 1px solid #0f0; font-family: monospace;">
+            <i class="fas fa-key"></i> DECRYPT ALERTS
+        </button>
+    </div>
+
+    <div id="alertsContainer">
+        {% for alert in alerts %}
+        <!-- Encrypted State by Default: Using Blur/Masking -->
+        <div class="alert-card encrypted-alert-wrapper" style="position:relative;">
+            <!-- Mask Overlay -->
+            <div class="alert-mask"
+                style="position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.8); z-index: 10; display: flex; flex-direction:column; justify-content: center; align-items: center; backdrop-filter: blur(4px);">
+                <i class="fas fa-lock" style="font-size: 1.5rem; color: #64748b; margin-bottom: 5px;"></i>
+                <span style="font-family: monospace; color: #64748b; font-weight: bold;">ENCRYPTED CONTENT</span>
+            </div>
+
+            <!-- Content (Initially Hidden/Behind Mask) -->
+            <div class="alert-content">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <strong>{{ alert.patient.name }}</strong>
+                    <span class="badge badge-red" style="font-size: 0.8rem;">Critical</span>
+                    <span style="color: #9ca3af; font-size: 0.8rem;"><i class="fas fa-clock"></i> {{
+                        alert.timestamp.strftime('%H:%M') }}</span>
+                </div>
+                <p><i class="fas fa-exclamation-circle"></i> {{ alert.message }}</p>
+                <p style="font-size: 0.8rem; color: #991b1b; margin-top: 5px;">Reported by: {{ alert.nurse.username }}
+                    ({{ alert.reason }})</p>
+            </div>
+            <div>
+                <!-- Link is also protected/hidden -->
+                <a href="{{ url_for('patient_detail', patient_id=alert.patient.id) }}" class="btn"
+                    style="background: white; color: #ef4444; border: 1px solid #ef4444; font-size: 0.9rem;">
+                    View Patient
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Today's Appointments Section -->
+<div style="margin-bottom: 30px;">
+    <h3 style="margin-bottom: 20px; color: #831843; display: flex; align-items: center; gap: 10px;">
+        <i class="fas fa-calendar-check"></i> Today's Appointments
+    </h3>
+    <div class="dashboard-grid">
+        <!-- Sample Appointment 1 -->
+        <div class="appointment-card">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1;">
+                <span class="appointment-time"><i class="fas fa-clock"></i> 09:00 AM</span>
+                <span class="badge badge-green" style="background: #d1fae5; color: #065f46;"><i
+                        class="fas fa-check-circle"></i> Scheduled</span>
+            </div>
+            <div class="appointment-patient" style="position: relative; z-index: 1;"><i class="fas fa-user-injured"></i>
+                Walter White</div>
+            <div class="appointment-details" style="position: relative; z-index: 1;"><i
+                    class="fas fa-notes-medical"></i> Follow-up Consultation</div>
+        </div>
+
+        <!-- Sample Appointment 2 -->
+        <div class="appointment-card">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1;">
+                <span class="appointment-time"><i class="fas fa-clock"></i> 10:30 AM</span>
+                <span class="badge badge-blue" style="background: #dbeafe; color: #1e40af;"><i
+                        class="fas fa-hourglass-half"></i> Waiting</span>
+            </div>
+            <div class="appointment-patient" style="position: relative; z-index: 1;"><i class="fas fa-user-injured"></i>
+                Diana Prince</div>
+            <div class="appointment-details" style="position: relative; z-index: 1;"><i class="fas fa-stethoscope"></i>
+                Annual Physical Exam</div>
+        </div>
+
+        <!-- Sample Appointment 3 -->
+        <div class="appointment-card">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1;">
+                <span class="appointment-time"><i class="fas fa-clock"></i> 02:00 PM</span>
+                <span class="badge badge-green" style="background: #d1fae5; color: #065f46;"><i
+                        class="fas fa-check-circle"></i> Scheduled</span>
+            </div>
+            <div class="appointment-patient" style="position: relative; z-index: 1;"><i class="fas fa-user-injured"></i>
+                Tony Stark</div>
+            <div class="appointment-details" style="position: relative; z-index: 1;"><i class="fas fa-flask"></i> Lab
+                Results Review</div>
+        </div>
+    </div>
+</div>
+
+<!-- Assigned Patients Section -->
+<h3 style="margin-bottom: 20px; color: var(--text-main); display: flex; align-items: center; gap: 10px;">
+    <i class="fas fa-users"></i> Assigned Patients
+</h3>
+
+<div class="dashboard-grid">
+    {% if patients %}
+    {% for p in patients %}
+    <div class="patient-card" style="cursor: pointer; position: relative; transition: all 0.3s ease;"
+        data-href="{{ url_for('patient_detail', patient_id=p.id) }}" onclick="window.location.href=this.dataset.href;">
+        <div class="patient-header">
+            <div>
+                <div class="patient-name">{{ p.name }}</div>
+                <div class="patient-id">ID: {{ p.patient_id }}</div>
+            </div>
+            {% if p.bed_number != 'N/A' %}
+            <div class="bed-badge"><i class="fas fa-bed"></i> {{ p.bed_number }}</div>
+            {% endif %}
+        </div>
+
+        <div class="info-row">
+            <span><i class="fas fa-venus-mars"></i> {{ p.gender }} / {{ p.age }}y</span>
+            <span
+                class="badge {% if p.status == 'Admitted' %}badge-red{% elif p.status == 'New Patient' %}badge-green{% else %}badge-blue{% endif %}">{{
+                p.status }}</span>
+        </div>
+
+        <div style="margin-top: 15px; display: flex; gap: 10px;">
+            <!-- View Button (Standard) -->
+            <button class="btn" style="flex:1; background: var(--primary); font-size: 0.8rem;">
+                View Details
+            </button>
+
+            <!-- Decrypt Button (Secure) -->
+            <button class="btn" onclick="event.stopPropagation(); promptPassKey('patient', '{{ p.id }}');"
+                style="flex:1; background: #000; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 5px;">
+                <i class="fas fa-key"></i> DECRYPT
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="card" style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">
+        <i class="fas fa-user-slash" style="font-size: 3rem; margin-bottom: 15px; opacity: 0.5;"></i>
+        <p>No patients currently assigned to your rotation.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- PASS KEY MODAL -->
+<div id="passKeyModal" class="modal-overlay">
+    <div class="passkey-display">
+        <div style="font-size: 2rem; margin-bottom: 20px;"><i class="fas fa-shield-alt"></i> SECURITY CHECK</div>
+        <p>ENTER AUTHORIZATION CODE</p>
+        <input type="password" id="passKeyInput" class="passkey-input" placeholder="ACCESS CODE" maxlength="4">
+        <button onclick="verifyPassKey()" class="passkey-btn">UNLOCK ALERTS</button>
+        <button onclick="closePassKeyModal()"
+            style="background:transparent; color:#ef4444; border:none; margin-top:10px; cursor:pointer;">CANCEL</button>
+    </div>
+</div>
+
+<script>
+    let decryptionTimer = null;
+
+    function promptPassKey(type, id) {
+        // type can be 'alert' or 'patient'
+        window.currentPassKeyContext = { type: type, id: id };
+
+        document.getElementById('passKeyModal').style.display = 'flex';
+        document.getElementById('passKeyInput').value = '';
+        document.getElementById('passKeyInput').focus();
+    }
+
+    function closePassKeyModal() {
+        document.getElementById('passKeyModal').style.display = 'none';
+        document.getElementById('passKeyInput').value = '';
+        window.currentPassKeyContext = null;
+    }
+
+    function verifyPassKey() {
+        const key = document.getElementById('passKeyInput').value;
+        if (key === '1234') {
+            const context = window.currentPassKeyContext;
+            if (context && context.type === 'patient') {
+                // Redirect to patient detail with unlock flag
+                window.location.href = `/patient/${context.id}?unlocked=true`;
+            } else {
+                // Default to Alerts (old behavior)
+                unlockAlerts();
+            }
+            closePassKeyModal();
+        } else {
+            alert('ACCESS DENIED: Invalid Pass Key');
+            document.getElementById('passKeyInput').value = '';
+        }
+    }
+
+    function unlockAlerts() {
+        // Remove Masks
+        const masks = document.querySelectorAll('.alert-mask');
+        masks.forEach(mask => mask.style.display = 'none');
+
+        // Hide Decrypt Button
+        document.getElementById('decryptAlertsBtn').style.display = 'none';
+
+        // 10 Second Timer to Re-encrypt (User asked for 5-10s)
+        if (decryptionTimer) clearTimeout(decryptionTimer);
+
+        decryptionTimer = setTimeout(() => {
+            lockAlerts();
+        }, 10000);
+    }
+
+    function lockAlerts() {
+        // Show Masks
+        const masks = document.querySelectorAll('.alert-mask');
+        masks.forEach(mask => mask.style.display = 'flex'); // Flex to center icon
+
+        // Show Decrypt Button
+        document.getElementById('decryptAlertsBtn').style.display = 'inline-block';
+    }
+</script>
+
+{% endblock %}

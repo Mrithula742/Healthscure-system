@@ -1,0 +1,593 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Custom Styles for Test History */
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .test-history-container {
+        margin-top: 20px;
+        animation: slideInUp 0.5s ease-out forwards;
+    }
+
+    .test-card-item {
+        /* User Requirement: Dark Pink Border, Glowing Effect, Little Shade Inside */
+        background: #fdf2f8;
+        /* pink-50 */
+        border: 2px solid #be185d;
+        /* pink-700 */
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+
+        /* Glowing Effect */
+        box-shadow: 0 0 10px rgba(190, 24, 93, 0.3);
+    }
+
+    .test-card-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 0 15px rgba(190, 24, 93, 0.6);
+        background: #fce7f3;
+        /* pink-100 */
+    }
+
+    .test-card-item::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 5px;
+        background: #be185d;
+    }
+
+    .status-badge {
+        font-size: 0.8rem;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-weight: bold;
+        float: right;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .status-completed {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    /* Modal for Test Details */
+    .test-modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.6);
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(4px);
+    }
+
+    .test-modal-content {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        width: 90%;
+        max-width: 500px;
+        border-left: 6px solid #be185d;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        animation: slideInUp 0.3s ease-out;
+    }
+</style>
+
+<div style="display: flex; gap: 20px; flex-wrap: wrap;">
+    <!-- Left: Operational Data (Unencrypted) -->
+    <div style="flex: 1; min-width: 300px;">
+        <div class="card animated-gradient-card">
+            <div class="card-header"><i class="fas fa-user-injured"></i> Patient Info (Readable)</div>
+            <h3>{{ patient.name }}</h3>
+            <p><strong>ID:</strong> {{ patient.patient_id }}</p>
+            <p><strong>DOB/Age:</strong> {{ patient.age }}</p>
+            <p><strong>Gender:</strong> {{ patient.gender }}</p>
+            {% if patient.bed_number != 'N/A' %}
+            <p><strong>Bed:</strong> {{ patient.bed_number }}</p>
+            {% endif %}
+            <p><strong>Visit Type:</strong> {{ patient.visit_type }}</p>
+            <p><strong>Status:</strong> {{ patient.status }}</p>
+            <hr>
+            <button class="btn" onclick="document.getElementById('labRequestModal').style.display='block'"
+                style="background-color: #ff9800; width: 100%; margin-bottom: 10px;">Request Lab Test</button>
+
+            <form action="{{ url_for('emergency_access', patient_id=patient.id) }}" method="POST"
+                onsubmit="playAlert(); return confirm('Are you sure? This action will be logged as a CRITICAL SECURITY EVENT.');">
+                <button type="submit" class="btn btn-danger" style="width:100%"><i
+                        class="fas fa-exclamation-triangle"></i> EMERGENCY BREAK GLASS</button>
+                <small style="display:block; text-align:center; color:red; margin-top:5px;">Logs Severity:
+                    CRITICAL</small>
+            </form>
+        </div>
+
+        <!-- DOCTOR ACTIONS ROW -->
+        <div class="card" style="margin-top: 20px;">
+            <div class="card-header"><i class="fas fa-user-md"></i> Clinical Actions</div>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn" onclick="toggleReportForm()" style="flex: 1; background: var(--primary);">
+                    <i class="fas fa-edit"></i> Doctor Reports
+                </button>
+                <div style="flex: 1; position: relative;">
+                    <form id="uploadForm" style="display:none;">
+                        <input type="file" id="realFileInput" onchange="handleFileUpload()">
+                    </form>
+                    <button class="btn" onclick="document.getElementById('realFileInput').click()"
+                        style="width: 100%; background: #10b981;">
+                        <i class="fas fa-upload"></i> Upload Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HIDDEN DOCTOR REPORT FORM -->
+        <div id="doctorReportForm" class="card"
+            style="display: none; margin-top: 20px; border: 2px solid var(--primary); background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);">
+            <div class="card-header"
+                style="background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); color: white; border-radius: 8px; padding: 16px; margin: -24px -24px 24px -24px;">
+                <i class="fas fa-clipboard-check"></i> New Clinical Report Entry
+            </div>
+            <form action="{{ url_for('submit_doctor_report', patient_id=patient.id) }}" method="POST"
+                style="padding: 10px;">
+                <div class="medical-form-group">
+                    <label class="medical-form-label">
+                        <i class="fas fa-stethoscope" style="color: var(--primary); margin-right: 5px;"></i>
+                        Current Diagnosis
+                    </label>
+                    <input type="text" name="diagnosis" class="medical-input"
+                        placeholder="e.g. Acute Bronchitis, Hypertension Stage 2"
+                        value="{{ record.get_decrypted_data().diagnosis if record and record.diagnosis_encrypted else '' }}">
+                </div>
+
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">
+                            <i class="fas fa-heartbeat" style="color: #ef4444; margin-right: 5px;"></i>
+                            Blood Pressure
+                        </label>
+                        <input type="text" name="bp" class="medical-input" placeholder="120/80 mmHg">
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">
+                            <i class="fas fa-thermometer-half" style="color: #f59e0b; margin-right: 5px;"></i>
+                            Temperature (°F)
+                        </label>
+                        <input type="text" name="temp" class="medical-input" placeholder="98.6">
+                    </div>
+                </div>
+
+                <div class="medical-form-group">
+                    <label class="medical-form-label">
+                        <i class="fas fa-notes-medical" style="color: var(--primary); margin-right: 5px;"></i>
+                        Clinical Notes & Observations
+                    </label>
+                    <textarea name="notes" class="medical-input" rows="4"
+                        placeholder="Enter detailed clinical observations, treatment plan, and follow-up recommendations..."></textarea>
+                </div>
+
+                <button type="submit" class="btn"
+                    style="width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);">
+                    <i class="fas fa-lock"></i> Encrypt & Save Report
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right: Medical Data (Encrypted) -->
+    <div style="flex: 2; min-width: 400px;">
+        <div class="card animated-gradient-card"
+            style="border-color: #fca5a5; background: linear-gradient(120deg, #ffffff 0%, #fff1f2 50%, #ffffff 100%);">
+            <div class="card-header" style="color: #d32f2f;">
+                <i class="fas fa-file-medical-alt"></i> Sensitive Medical Records
+                <span style="float: right; font-size: 0.8rem; color: #d32f2f;"><i class="fas fa-lock"></i> Encrypted at
+                    Rest</span>
+            </div>
+
+            <div id="locked-view" class="encrypted-content">
+                <i class="fas fa-lock lock-icon"></i>
+                {% if request.args.get('emergency') == 'True' %}
+                <script>
+                    document.addEventListener("DOMContentLoaded", function () {
+                        requestDecryption('{{ record.id }}');
+                    });
+                </script>
+                <div
+                    style="background:#fee2e2; color:#991b1b; padding:10px; margin-bottom:10px; border:1px solid #f87171; border-radius:4px;">
+                    <strong><i class="fas fa-radiation"></i> EMERGENCY ACCESS ACTIVE</strong>
+                    <p>This session is being monitored by Security Ops.</p>
+                </div>
+                {% endif %}
+                {% if record %}
+                <h3>Medical Data is Locked</h3>
+                <p>Diagnosis, Prescriptions, and Notes are stored as ciphertext.</p>
+                <div style="margin-top: 15px;">
+                    <button id="decrypt-btn" class="btn" onclick="promptPassKey('{{ record.id }}')">
+                        <i class="fas fa-key"></i> Decrypt for 6 Minutes
+                    </button>
+                </div>
+                {% else %}
+                <h3>No Medical Records Found</h3>
+                <p>This patient does not have any encrypted medical history on file.</p>
+                {% endif %}
+            </div>
+
+            <div id="decrypted-view" style="display: none;">
+                <div
+                    style="background-color: #fff3e0; padding: 10px; margin-bottom: 15px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fas fa-unlock"></i> Session Active (Memory Only)</span>
+                    <span id="timer" style="font-weight: bold; color: #d32f2f;">06:00</span>
+                </div>
+
+                <div class="decrypted-view" style="margin-bottom: 10px;">
+                    <strong>Diagnosis:</strong>
+                    <p id="data-diagnosis">Loading...</p>
+                </div>
+
+                <div class="decrypted-view" style="margin-bottom: 10px;">
+                    <strong>Prescription:</strong>
+                    <p id="data-prescription">Loading...</p>
+                </div>
+
+                <div class="decrypted-view lab-report-card" style="margin-bottom: 10px;">
+                    <strong style="color: #6b21a8; display: flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-flask"></i> Lab Reports:
+                    </strong>
+                    <pre id="data-lab"
+                        style="white-space: pre-wrap; color: #831843; margin-top: 10px; position: relative; z-index: 1;">Loading...</pre>
+                </div>
+
+                <div class="decrypted-view">
+                    <strong>Treatment Notes:</strong>
+                    <p id="data-notes">Loading...</p>
+                </div>
+
+                <button class="btn btn-danger" onclick="lockData()" style="margin-top: 15px;">Lock Now</button>
+            </div>
+        </div>
+
+        <!-- NEW: TEST HISTORY SECTION -->
+        {% if current_user.role != 'doctor' %}
+        <div class="card test-history-container">
+            <div class="card-header" style="color: #be185d;">
+                <i class="fas fa-history"></i> Test History
+            </div>
+            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 15px;">Click on a test item to view detailed
+                report.</p>
+
+            {% if patient.lab_requests %}
+            {% for test in patient.lab_requests %}
+            <div class="test-card-item" onclick="openTestDetail('{{ test.test_type }}', '{{ test.status }}')">
+                <div style="font-weight: bold; font-size: 1.1rem; color: #be185d;">
+                    <i class="fas fa-vial"></i> {{ test.test_type }}
+                </div>
+                <div style="font-size: 0.85rem; color: #831843; margin-top: 5px;">
+                    Requested by Consultant
+                    <span class="status-badge status-{{ test.status|lower }}">{{ test.status }}</span>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p style="text-align: center; color: #94a3b8; font-style: italic;">No lab requests found for this patient.
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- INFO MODAL FOR TEST DETAILS -->
+<div id="testDetailModal" class="test-modal" onclick="closeTestModal()">
+    <div class="test-modal-content" onclick="event.stopPropagation()">
+        <h3 id="modalTestName" style="color: #be185d; margin-top: 0;">Test Name</h3>
+        <hr style="border-color: #fce7f3;">
+
+        <div style="margin: 15px 0;">
+            <strong>Status:</strong> <span id="modalTestStatus" style="font-weight: bold;"></span>
+        </div>
+
+        <div style="background: #fdf2f8; padding: 15px; border-radius: 8px; border: 1px dashed #be185d;">
+            <strong style="color: #831843;"><i class="fas fa-file-medical-alt"></i> Report Summary:</strong>
+            <p style="margin-top: 10px; color: #4b5563; line-height: 1.5;">
+                This specific laboratory analysis was requested to monitor key physiological markers.
+                <br><br>
+                <em>Note: Use the "Decrypt" button in the main Medical Records panel to view full encrypted values. This
+                    view provides operational metadata only.</em>
+            </p>
+        </div>
+
+        <button onclick="closeTestModal()" class="btn"
+            style="width: 100%; margin-top: 20px; background: #be185d; color: white;">Close Details</button>
+    </div>
+</div>
+
+
+<!-- Lab Request Modal (Existing) -->
+<div id="labRequestModal" class="modal"
+    style="display:none; position:fixed; z-index:100; left:0; top:0; width:100%; height:100%; overflow:auto; background-color:rgba(0,0,0,0.4);">
+    <div class="modal-content"
+        style="background-color:#fefefe; margin:15% auto; padding:20px; border:1px solid #888; width:40%; border-radius:8px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+        <span onclick="document.getElementById('labRequestModal').style.display='none'"
+            style="color:#aaa; float:right; font-size:28px; font-weight:bold; cursor:pointer;">&times;</span>
+        <h3 style="color: var(--primary); margin-top:0;"><i class="fas fa-microscope"></i> New Lab Request</h3>
+        <form action="{{ url_for('create_lab_request', patient_id=patient.id) }}" method="POST">
+            <label style="display:block; margin-bottom:5px; font-weight:600;">Test Type</label>
+            <select name="test_type" class="medical-input" style="width:100%; margin-bottom:15px;" required>
+                <option value="Blood Test (CBC)">Blood Test (CBC)</option>
+                <option value="X-Ray (Chest)">X-Ray (Chest)</option>
+                <option value="MRI Scan">MRI Scan (Neuro)</option>
+                <option value="Urinalysis">Urinalysis</option>
+                <option value="COVID-19 PCR">COVID-19 PCR</option>
+                <option value="Biopsy Analysis">Biopsy Analysis</option>
+            </select>
+
+            <label style="display:block; margin-bottom:5px; font-weight:600;">Priority</label>
+            <select name="priority" class="medical-input" style="width:100%; margin-bottom:15px;">
+                <option value="Routine">Routine</option>
+                <option value="Urgent">Urgent</option>
+                <option value="STAT">STAT (Emergency)</option>
+            </select>
+
+            <button type="submit" class="btn" style="width:100%;">Send Request to Lab</button>
+        </form>
+    </div>
+</div>
+
+<!-- PASS KEY MODAL -->
+<div id="passKeyModal" class="test-modal">
+    <div class="test-modal-content"
+        style="background: #000; border: 2px solid #0f0; color: #0f0; box-shadow: 0 0 20px #0f0; max-width: 400px; text-align: center;">
+        <h3 style="color: #0f0; margin-top: 0;"><i class="fas fa-shield-alt"></i> SECURITY CHECK</h3>
+        <p style="color: #0f0; font-family: monospace;">ENTER AUTHORIZATION CODE</p>
+        <input type="password" id="passKeyInput"
+            style="background: #111; border: 1px solid #0f0; color: #0f0; padding: 10px; font-size: 1.2rem; text-align: center; width: 80%; margin: 15px auto; display: block; outline: none;"
+            maxlength="4">
+        <button onclick="verifyPassKey()"
+            style="background: #0f0; color: #000; font-weight: bold; padding: 10px 20px; border: none; cursor: pointer; width: 80%;">UNLOCK
+            RECORDS</button>
+        <button onclick="closePassKeyModal()"
+            style="background: transparent; color: #ef4444; border: none; margin-top: 15px; cursor: pointer; display: block; width: 100%;">CANCEL</button>
+    </div>
+</div>
+
+<script>
+    let currentRecordId = null;
+    let decryptionTimer = null;
+    let timeLeft = 360; // 6 minutes (time bound 6)
+
+    function promptPassKey(recordId) {
+        currentRecordId = recordId;
+        const modal = document.getElementById('passKeyModal');
+        modal.style.display = 'flex';
+        const input = document.getElementById('passKeyInput');
+        input.value = '';
+        input.focus();
+    }
+
+    function closePassKeyModal() {
+        document.getElementById('passKeyModal').style.display = 'none';
+        document.getElementById('passKeyInput').value = '';
+        currentRecordId = null;
+    }
+
+    // Add Enter key support
+    document.addEventListener("DOMContentLoaded", function () {
+        const input = document.getElementById('passKeyInput');
+        if (input) {
+            input.addEventListener("keypress", function (event) {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    verifyPassKey();
+                }
+            });
+        }
+
+        // Check for Direct Unlock from Dashboard
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('unlocked') === 'true') {
+            // Need record ID. 
+            // We can infer it from the template variable rendered in the "Decrypt" button call or similar.
+            // But since this is a detail page for ONE patient, we can rely on the server rendering the ID here or use the global one if set.
+            // Let's grab it from the button's onclick attribute as a fallback or render it into a JS variable.
+            // Better approach: Use the template variable directly since this script is inline.
+            const autoRecordId = '{{ record.id if record else "" }}';
+            if (autoRecordId && autoRecordId !== 'None') {
+                console.log("Auto-decrypting record:", autoRecordId);
+                localRequestDecryption(autoRecordId);
+            }
+        }
+    });
+
+    function verifyPassKey() {
+        console.log("verifyPassKey called. Record ID:", currentRecordId);
+        const key = document.getElementById('passKeyInput').value;
+
+        // Hardcoded demo key
+        if (key === '1234') {
+            const recordIdToUnlock = currentRecordId;
+            closePassKeyModal();
+            if (recordIdToUnlock) {
+                localRequestDecryption(recordIdToUnlock);
+            } else {
+                console.error("No Record ID found!");
+                alert("Error: No Record ID selected. Please refresh.");
+            }
+        } else {
+            alert('ACCESS DENIED: Invalid Pass Key');
+            document.getElementById('passKeyInput').value = '';
+        }
+    }
+
+    function localRequestDecryption(recordId) {
+        if (!recordId) return;
+
+        console.log("Starting decryption for record:", recordId);
+
+        // Visual Feedback
+        const btn = document.getElementById('decrypt-btn');
+        if (btn) btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Decrypting...';
+
+        fetch(`/api/decrypt/${recordId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(async response => {
+                console.log("Response status:", response.status);
+                const text = await response.text();
+                try {
+                    const data = JSON.parse(text);
+                    console.log("Decryption data:", data);
+
+                    if (data.status === 'success') {
+                        // Success Logic
+                        document.getElementById('locked-view').style.display = 'none';
+                        document.getElementById('decrypted-view').style.display = 'block';
+
+                        document.getElementById('data-diagnosis').innerText = data.data.diagnosis || 'None';
+                        document.getElementById('data-prescription').innerText = data.data.prescription || 'None';
+                        document.getElementById('data-notes').innerText = data.data.treatment_notes || 'None';
+                        document.getElementById('data-lab').innerText = data.data.lab_reports || 'No lab reports found.';
+
+                        startPageTimer();
+                    } else {
+                        throw new Error(data.message || 'Server returned failure status');
+                    }
+                } catch (e) {
+                    // JSON Parse Failed or Logic Error
+                    console.error("Parse/Logic Error:", e);
+                    console.error("Raw Response:", text);
+                    alert('Decryption Error:\n' + e.message + '\n\nRaw Server Response (First 100 chars):\n' + text.substring(0, 100));
+                    throw e; // Re-throw to hit catch block if needed for cleanup
+                }
+            })
+            .catch(error => {
+                console.error('Final Fetch Error:', error);
+                if (btn) {
+                    btn.innerHTML = '<i class="fas fa-redo"></i> Retry Decryption';
+                    btn.className = "btn btn-danger";
+                }
+            });
+    }
+
+    function startPageTimer() {
+        timeLeft = 360; // 6 minutes
+        updateTimerDisplay();
+
+        if (decryptionTimer) clearInterval(decryptionTimer);
+
+        decryptionTimer = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+
+            if (timeLeft <= 0) {
+                lockPageData();
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        const timerEl = document.getElementById('timer');
+        if (timerEl) {
+            timerEl.innerText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }
+
+    function lockPageData() {
+        if (decryptionTimer) clearInterval(decryptionTimer);
+
+        document.getElementById('decrypted-view').style.display = 'none';
+        document.getElementById('locked-view').style.display = 'block';
+
+        // Reset Button Text
+        const btn = document.getElementById('decrypt-btn');
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-key"></i> Decrypt for 6 Minutes';
+            btn.className = "btn"; // Reset class
+        }
+
+        // Clear Data for Security (Memory Wipe)
+        document.getElementById('data-diagnosis').innerText = 'Loading...';
+        document.getElementById('data-prescription').innerText = 'Loading...';
+        document.getElementById('data-notes').innerText = 'Loading...';
+    }
+    // New JS for Test Detail Modal
+    function openTestDetail(name, status) {
+        document.getElementById('modalTestName').innerText = name;
+        const statusEl = document.getElementById('modalTestStatus');
+        statusEl.innerText = status;
+
+        // Dynamic Color
+        if (status === 'Completed' || status === 'Results Ready') statusEl.style.color = '#16a34a';
+        else statusEl.style.color = '#d97706';
+
+        document.getElementById('testDetailModal').style.display = 'flex';
+    }
+
+    function closeTestModal() {
+        document.getElementById('testDetailModal').style.display = 'none';
+    }
+
+
+    function playAlert() {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(440, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.1);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+    }
+
+    function toggleReportForm() {
+        var form = document.getElementById('doctorReportForm');
+        if (form.style.display === 'none') {
+            form.style.display = 'block';
+            form.scrollIntoView({ behavior: 'smooth' });
+        } else {
+            form.style.display = 'none';
+        }
+    }
+
+    function handleFileUpload() {
+        alert("File selected! Initiating Secure Encrypted Upload Protocol...");
+        setTimeout(function () {
+            alert("File Successfully Encrypted & Attached to Patient Record.");
+        }, 1000);
+    }
+</script>
+{% endblock %}

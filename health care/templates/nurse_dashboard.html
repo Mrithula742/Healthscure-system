@@ -1,0 +1,381 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    /* Nurse Specific Theme */
+    body {
+        background: linear-gradient(135deg, #ffffff 0%, #f7d5ef 100%);
+    }
+
+    .nurse-header {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 30px;
+        border-left: 5px solid #612f52;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .nurse-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 25px;
+    }
+
+    /* Patient Card */
+    .patient-card {
+        background: rgba(224, 209, 230, 0.95);
+        /* More solid */
+        border: 1px solid #392c39;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 4px 6px rgb(44, 37, 37);
+        /* Normal shadow */
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        /* Dull background color effect inside card */
+        background: linear-gradient(to bottom, #f1f6f5, #eae8e8);
+    }
+
+    .patient-card:hover {
+        transform: translateY(-3px);
+        /* Subtle lift */
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        border-color: #503259;
+    }
+
+    /* Buttons */
+    .btn-action-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    .btn-vitals {
+        background: rgba(224, 242, 254, 0.5);
+        /* Very little blue inside */
+        color: #70bee1;
+        border: 2px solid #0284c7;
+        /* Blue Border */
+        padding: 10px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+    }
+
+    .btn-alert {
+        background: rgba(254, 226, 226, 0.5);
+        /* Very little red inside */
+        color: #dc8484;
+        border: 2px solid #ef4444;
+        /* Red Border */
+        padding: 10px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+    }
+
+    .btn-vitals:hover {
+        background: #e0f2fe;
+        /* Slightly more visible on hover */
+    }
+
+    .btn-alert:hover {
+        background: #fee2e2;
+        /* Slightly more visible on hover */
+    }
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(5px);
+        animation: fadeIn 0.3s;
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        margin: 10% auto;
+        padding: 25px;
+        border: none;
+        width: 90%;
+        max-width: 500px;
+        border-radius: 16px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        animation: zoomIn 0.3s;
+    }
+
+    @keyframes zoomIn {
+        from {
+            transform: scale(0.9);
+            opacity: 0;
+        }
+
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    .close {
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        color: #aaa;
+    }
+
+    .close:hover {
+        color: black;
+    }
+
+    .modal-header {
+        border-bottom: 2px solid #f1f5f9;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 600;
+        color: #3b434e;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #c0b4be;
+        border-radius: 8px;
+        margin-bottom: 12px;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: #9cb1bb;
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+    }
+
+    .header-title {
+        margin: 0;
+        color: #0f172a;
+    }
+
+    .header-role {
+        margin: 5px 0 0;
+        color: #64748b;
+    }
+
+    /* Hardcoded Animation Delays */
+    .delay-0 {
+        animation-delay: 0s;
+    }
+
+    .delay-1 {
+        animation-delay: 0.1s;
+    }
+
+    .delay-2 {
+        animation-delay: 0.2s;
+    }
+
+    .delay-3 {
+        animation-delay: 0.3s;
+    }
+
+    .delay-4 {
+        animation-delay: 0.4s;
+    }
+
+    .delay-5 {
+        animation-delay: 0.5s;
+    }
+
+    .delay-6 {
+        animation-delay: 0.6s;
+    }
+
+    .delay-7 {
+        animation-delay: 0.7s;
+    }
+
+    .delay-8 {
+        animation-delay: 0.8s;
+    }
+
+    .delay-9 {
+        animation-delay: 0.9s;
+    }
+
+    .delay-10 {
+        animation-delay: 1.0s;
+    }
+
+    .delay-11 {
+        animation-delay: 1.1s;
+    }
+</style>
+
+<div class="nurse-header">
+    <div>
+        <h2 class="header-title">Nurse Dashboard</h2>
+        <p class="header-role">Role: Nurse | Secure Access Enabled <i class="fas fa-lock" style="color:#0ea5e9;"></i>
+        </p>
+    </div>
+    <div style="text-align: right;">
+        <span class="badge badge-green"><i class="fas fa-shield-alt"></i> Data Encryption Active</span>
+    </div>
+</div>
+
+<div class="nurse-grid">
+    {% for p in patients %}
+    <div class="card patient-card delay-{{ loop.index0 }}">
+        <div class="p-header">
+            <div>
+                <div class="p-name">{{ p.name }}</div>
+                <div class="p-id">ID: {{ p.patient_id }}</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-weight: 600; color: #0ea5e9;">{{ p.bed_number }}</div>
+                <div style="font-size: 0.8rem; color: #64748b;">Ward</div>
+            </div>
+        </div>
+
+        <div class="info-item">
+            <span>Assigned Dr:</span>
+            <strong>Dr. {{ p.doctor.username if p.doctor else 'Unassigned' }}</strong>
+        </div>
+
+        <div class="locked-data">
+            <i class="fas fa-lock"></i> Diagnosis Hidden (Unauthorized)
+        </div>
+
+        <div class="btn-action-group">
+            <button class="btn-vitals" onclick="openVitalsModal('{{ p.id }}', '{{ p.name }}')">
+                <i class="fas fa-heartbeat"></i> Update Vitals
+            </button>
+            <button class="btn-alert" onclick="openAlertModal('{{ p.id }}', '{{ p.name }}')">
+                <i class="fas fa-bell"></i> Alert Dr.
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal: Update Vitals -->
+<div id="vitalsModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('vitalsModal')">&times;</span>
+        <div class="modal-header">
+            <h3><i class="fas fa-notes-medical" style="color: #0284c7;"></i> Update Vitals</h3>
+            <p id="vitalsPatientName" style="color: #64748b; margin: 0;"></p>
+        </div>
+        <form id="vitalsForm" method="POST">
+            <div style="display: flex; gap: 15px;">
+                <div style="flex: 1;">
+                    <label>Temp (°C)</label>
+                    <input type="number" step="0.1" name="temperature" class="form-control" required placeholder="36.5">
+                </div>
+                <div style="flex: 1;">
+                    <label>BP (mmHg)</label>
+                    <input type="text" name="bp" class="form-control" required placeholder="120/80">
+                </div>
+            </div>
+            <div style="display: flex; gap: 15px;">
+                <div style="flex: 1;">
+                    <label>Heart Rate</label>
+                    <input type="number" name="heart_rate" class="form-control" required placeholder="72">
+                </div>
+                <div style="flex: 1;">
+                    <label>O2 Sat (%)</label>
+                    <input type="number" name="o2_saturation" class="form-control" required placeholder="98">
+                </div>
+            </div>
+            <label>Observation Notes (Optional)</label>
+            <textarea name="notes" class="form-control" rows="3"
+                placeholder="Patient condition observations..."></textarea>
+
+            <div
+                style="background: #f0f9ff; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 0.85rem; color: #0369a1; border-left: 3px solid #0ea5e9;">
+                <i class="fas fa-shield-alt"></i> <strong>Security Notice:</strong> Data will be AES-256 Encrypted
+                immediately upon submission. You will not be able to view it later.
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%;">Submit Encrypted Vitals</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Raise Alert -->
+<div id="alertModal" class="modal">
+    <div class="modal-content" style="border-top: 5px solid #ef4444;">
+        <span class="close" onclick="closeModal('alertModal')">&times;</span>
+        <div class="modal-header">
+            <h3><i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i> Alert Doctor</h3>
+            <p id="alertPatientName" style="color: #64748b; margin: 0;"></p>
+        </div>
+        <form id="alertForm" method="POST">
+            <label>Severity Level</label>
+            <select name="severity" class="form-control">
+                <option value="Low">Low - Monitoring Required</option>
+                <option value="Medium" selected>Medium - Attention Needed</option>
+                <option value="High" style="color: red; font-weight: bold;">High - Immediate Action</option>
+                <option value="Critical" style="background: red; color: white;">CRITICAL - CODE BLUE</option>
+            </select>
+
+            <label>Reason</label>
+            <select name="reason" class="form-control">
+                <option>Abnormal Vitals</option>
+                <option>Patient Complaint</option>
+                <option>Medication Reaction</option>
+                <option>Equipment Failure</option>
+                <option>Other</option>
+            </select>
+
+            <label>Message / Details</label>
+            <textarea name="message" class="form-control" rows="3"
+                placeholder="Briefly describe the situation..."></textarea>
+
+            <button type="submit" class="btn btn-danger" style="width: 100%;">Broadcast Alert</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openVitalsModal(id, name) {
+        document.getElementById('vitalsModal').style.display = 'block';
+        document.getElementById('vitalsPatientName').innerText = 'Patient: ' + name;
+        document.getElementById('vitalsForm').action = "/nurse/update_vitals/" + id;
+    }
+
+    function openAlertModal(id, name) {
+        document.getElementById('alertModal').style.display = 'block';
+        document.getElementById('alertPatientName').innerText = 'Patient: ' + name;
+        document.getElementById('alertForm').action = "/nurse/raise_alert/" + id;
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    }
+
+    // Close modal if clicking outside
+    window.onclick = function (event) {
+        if (event.target.className === 'modal') {
+            event.target.style.display = "none";
+        }
+    }
+</script>
+{% endblock %}

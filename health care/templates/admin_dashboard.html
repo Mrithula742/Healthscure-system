@@ -1,0 +1,796 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    :root {
+        --primary: #6366f1;
+        --secondary: #ec4899;
+        --accent: #8b5cf6;
+        --dark-bg: #1e293b;
+        --glass: rgba(255, 255, 255, 0.95);
+    }
+
+    /* Animations */
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes pulse-red {
+        0% {
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+        }
+
+        70% {
+            box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+        }
+    }
+
+    @keyframes pulse-green {
+        0% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.5;
+        }
+
+        100% {
+            opacity: 1;
+        }
+    }
+
+    @keyframes highlightRow {
+        from {
+            background-color: #fef08a;
+        }
+
+        to {
+            background-color: transparent;
+        }
+    }
+
+    .new-row {
+        animation: highlightRow 2s forwards;
+    }
+
+    /* Cards */
+    .stat-card {
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        background: linear-gradient(135deg, #ffffff 0%, #f3f4f6 100%);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        border-color: var(--primary);
+    }
+
+    .stat-card::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.1), transparent);
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+
+    .stat-card:hover::after {
+        opacity: 1;
+    }
+
+    /* Modals */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(8px);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    .modal-box {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        width: 90%;
+        max-width: 800px;
+        max-height: 85vh;
+        overflow-y: auto;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        transform: scale(0.9);
+        opacity: 0;
+        animation: modalPop 0.3s forwards;
+    }
+
+    @keyframes modalPop {
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    /* Bed Grid & Status */
+    .bed-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 15px;
+        padding: 10px 0;
+    }
+
+    .bed-box {
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+    }
+
+    .bed-box:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Status Colors */
+
+    .bed-critical {
+        border-color: #ef4444;
+        background: #fef2f2;
+    }
+
+    .bed-serious {
+        border-color: #f59e0b;
+        background: #fffbeb;
+    }
+
+    .bed-stable {
+        border-color: #10b981;
+        background: #ecfdf5;
+    }
+
+    .status-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        position: absolute;
+        top: 10px;
+        right: 10px;
+    }
+
+    .indicator-critical {
+        background: #ef4444;
+        box-shadow: 0 0 8px #ef4444;
+        animation: pulse-red 1s infinite;
+    }
+
+    .indicator-serious {
+        background: #f59e0b;
+        box-shadow: 0 0 8px #f59e0b;
+    }
+
+    .indicator-stable {
+        background: #10b981;
+    }
+
+    /* Inventory Status Badges */
+    .status-out-of-stock {
+        background: #fee2e2;
+        color: #ef4444;
+    }
+
+    .status-low-stock {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .status-in-stock {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    /* Inventory Table */
+    .inventory-table input {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 5px 10px;
+        width: 80px;
+    }
+
+    .hacker-cell {
+        color: #ef4444;
+        word-break: break-all;
+        opacity: 0.7;
+    }
+
+    /* Pass Key Modal Special */
+    .passkey-display {
+        background: #000;
+        color: #0f0;
+        font-family: monospace;
+        padding: 20px;
+        border: 2px solid #0f0;
+        border-radius: 10px;
+        text-align: center;
+        width: 100%;
+        max-width: 400px;
+        margin: auto;
+    }
+
+    .passkey-input {
+        background: #111;
+        border: 1px solid #0f0;
+        color: #0f0;
+        padding: 10px;
+        font-size: 1.2rem;
+        text-align: center;
+        width: 100%;
+        margin-top: 15px;
+        outline: none;
+    }
+
+    .passkey-btn {
+        background: #0f0;
+        color: #000;
+        font-weight: bold;
+        padding: 10px 20px;
+        border: none;
+        cursor: pointer;
+        margin-top: 15px;
+        width: 100%;
+    }
+</style>
+
+<div style="animation: slideUp 0.5s ease-out;">
+    <h2 style="margin-bottom: 25px; color: #1e293b;"><i class="fas fa-user-shield"></i> Administration Command Center
+    </h2>
+
+    <!-- Stats Grid -->
+    <div class="dashboard-grid">
+        <div class="card stat-card">
+            <div class="stat-number">{{ stats.patients }}</div>
+            <div class="stat-label">Total Patients</div>
+            <i class="fas fa-users"
+                style="position: absolute; right: 20px; bottom: 20px; font-size: 2rem; opacity: 0.1;"></i>
+        </div>
+
+        <div class="card stat-card" onclick="openModal('doctorsModal')">
+            <div class="stat-number" style="color: var(--primary);">{{ stats.doctors }}</div>
+            <div class="stat-label">Active Doctors Available</div>
+            <p style="font-size: 0.8rem; color: #64748b; margin: 0;">Click to view specialists</p>
+            <i class="fas fa-user-md"
+                style="position: absolute; right: 20px; bottom: 20px; font-size: 2rem; opacity: 0.1; color: var(--primary);"></i>
+        </div>
+
+        <div class="card stat-card" onclick="openModal('bedsModal')">
+            <div class="stat-number" style="color: #f59e0b;">{{ stats.beds_occupied }}</div>
+            <div class="stat-label">Beds Occupied</div>
+            <p style="font-size: 0.8rem; color: #64748b; margin: 0;">Click to view ward map</p>
+            <i class="fas fa-procedures"
+                style="position: absolute; right: 20px; bottom: 20px; font-size: 2rem; opacity: 0.1; color: #f59e0b;"></i>
+        </div>
+
+        <div class="card stat-card" onclick="openModal('alertsModal')">
+            <div class="stat-number" style="color: #ef4444;">{{ stats.alerts }}</div>
+            <div class="stat-label">Active Alerts</div>
+            {% if stats.alerts > 0 %}
+            <div
+                style="width: 10px; height: 10px; background: red; border-radius: 50%; position: absolute; top: 15px; right: 15px; animation: pulse-red 1.5s infinite;">
+            </div>
+            {% endif %}
+            <p style="font-size: 0.8rem; color: #64748b; margin: 0;">Critical actions needed</p>
+            <i class="fas fa-bell"
+                style="position: absolute; right: 20px; bottom: 20px; font-size: 2rem; opacity: 0.1; color: #ef4444;"></i>
+        </div>
+    </div>
+
+    <!-- Inventory Section -->
+    <div class="card" style="margin-top: 30px;">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <span><i class="fas fa-boxes"></i> Hospital Inventory</span>
+            <input type="text" id="invSearch" onkeyup="searchInventory()" placeholder="Search item..."
+                style="padding: 8px; border-radius: 6px; border: 1px solid #ddd;">
+        </div>
+        <div style="max-height: 300px; overflow-y: auto;">
+            <table class="inventory-table" style="width: 100%; border-collapse: collapse;">
+                <thead style="position: sticky; top: 0; background: white;">
+                    <tr style="border-bottom: 2px solid #f1f5f9;">
+                        <th style="padding: 12px; text-align: left;">Item Name</th>
+                        <th style="padding: 12px; text-align: left;">Category</th>
+                        <th style="padding: 12px; text-align: left;">Initial Qty</th>
+                        <th style="padding: 12px; text-align: left;">Status</th>
+                        <th style="padding: 12px; text-align: left;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryBody">
+                    {% for item in inventory %}
+                    <tr style="border-bottom: 1px solid #f8fafc;">
+                        <td style="padding: 12px; font-weight: 500;">{{ item.item_name }}</td>
+                        <td style="padding: 12px;"><span class="badge" style="background: #e2e8f0; color: #475569;">{{
+                                item.category }}</span></td>
+                        <td style="padding: 12px;">{{ item.quantity }} {{ item.unit }}</td>
+                        <td style="padding: 12px;">
+                            <span class="badge status-{{ item.status|lower|replace(' ', '-') }}"
+                                id="status-{{item.id}}">
+                                {{ item.status }}
+                            </span>
+                        </td>
+                        <td style="padding: 12px;">
+                            <div style="display: flex; gap: 5px;">
+                                <input type="number" id="qty-{{item.id}}" value="{{ item.quantity }}"
+                                    style="width: 70px;">
+                                <button onclick="updateStock('{{ item.id }}')" class="btn"
+                                    style="padding: 5px 10px; font-size: 0.8rem;">Update</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Breach Simulation Logic -->
+    <div class="card" style="margin-top: 30px; border: 1px dashed #ef4444;">
+        <div class="card-header" style="color: #ef4444;"><i class="fas fa-user-secret"></i> Encrypted Database View (Top
+            Secret)</div>
+        <p style="color: #64748b; margin-bottom: 15px;">Admin access allows viewing logs but <strong
+                style="color: #ef4444;">strict encryption</strong> prevents viewing medical data.</p>
+        <div style="overflow-x: auto; background: #0f172a; border-radius: 8px; padding: 10px;">
+            <table class="hacker-table" style="width: 100%; color: #22d3ee; font-family: monospace;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #334155;">
+                        <th style="padding: 8px;">ID</th>
+                        <th style="padding: 8px;">Patient_ref</th>
+                        <th style="padding: 8px;">Encrypted_Ciphertext (AES-256)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in sql_preview %}
+                    <tr>
+                        <td style="padding: 8px; color: #94a3b8;">{{ row[0] }}</td>
+                        <td style="padding: 8px; color: #94a3b8;">{{ row[1] }}</td>
+                        <td class="hacker-cell">{{ row[2][:60] }}...</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Live Audit Logs -->
+    <div class="card" style="margin-top: 30px;">
+        <div class="card-header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span><i class="fas fa-history"></i> Live Security Audit Logs</span>
+                <span
+                    style="font-size: 0.8rem; background: #22c55e; color: white; padding: 2px 8px; border-radius: 10px; animation: pulse-green 2s infinite;">●
+                    Live</span>
+            </div>
+        </div>
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="border-bottom: 2px solid #eee; text-align: left;">
+                    <th style="padding: 10px;">Time</th>
+                    <th style="padding: 10px;">User</th>
+                    <th style="padding: 10px;">Action</th>
+                    <th style="padding: 10px;">Target</th>
+                </tr>
+            </thead>
+            <tbody id="auditLogBody">
+                {% for log in logs %}
+                <tr style="border-bottom: 1px solid #f5f5f5;" data-id="{{ log.id }}">
+                    <td style="padding: 10px; color: #64748b;">{{ log.timestamp.strftime('%H:%M:%S') }}</td>
+                    <td style="padding: 10px; font-weight: 500;">{{ log.username }} <span
+                            style="font-size: 0.8rem; color: #94a3b8;">({{ log.role }})</span></td>
+                    <td style="padding: 10px;">{{ log.action }}</td>
+                    <td style="padding: 10px;">{{ log.patient_id or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- Doctors Modal -->
+<div id="doctorsModal" class="modal-overlay" onclick="closeModal('doctorsModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <h3><i class="fas fa-user-md" style="color: var(--primary);"></i> Active Medical Staff</h3>
+        <p style="color: #64748b;">Current on-call specialists available for consultation.</p>
+        <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 20px;">
+            {% for doc in doctors %}
+            <div
+                style="display: flex; align-items: center; padding: 15px; background: #f8fafc; border-radius: 12px; border-left: 4px solid var(--primary);">
+                <div
+                    style="width: 50px; height: 50px; background: #e0e7ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 15px; font-size: 1.2rem; color: var(--primary);">
+                    {{ doc.username[0]|upper }}
+                </div>
+                <div>
+                    <div style="font-weight: 600; font-size: 1.1rem;">Dr. {{ doc.username }}</div>
+                    <div style="color: #64748b;">{{ doc.speciality }} | <span style="color: #16a34a;">● Online</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <button onclick="closeModal('doctorsModal')" class="btn"
+            style="margin-top: 20px; width: 100%; background: #e2e8f0; color: #475569;">Close</button>
+    </div>
+</div>
+
+<!-- Beds Modal -->
+<div id="bedsModal" class="modal-overlay" onclick="closeModal('bedsModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <h3><i class="fas fa-procedures" style="color: #f59e0b;"></i> Ward Bed Status</h3>
+        <p style="color: #64748b;">Real-time occupancy visualization. Click a bed for patient details.</p>
+
+        <div class="bed-grid">
+            {% for bed in beds %}
+            <!-- Bed Box with Status Logic -->
+            <div class="bed-box bed-{{ bed.condition|lower }}"
+                onclick="showBedDetails('{{ bed.patient_name|e }}', '{{ bed.condition }}', '{{ bed.status }}', '{{ bed.doctor_name|e }}', '{{ bed.doctor_id }}', '{{ bed.id }}')">
+
+                <!-- Status Indicator -->
+                <div class="status-indicator indicator-{{ bed.condition|lower }}"></div>
+
+                <i class="fas fa-bed" style="font-size: 2.5rem; margin-bottom: 10px;"></i>
+                <div style="font-weight: bold; font-size: 0.9rem;">{{ bed.number }}</div>
+                <div style="font-size: 0.75rem;">Bed No.</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Bed Detail Panel -->
+        <div id="bedDetailPanel"
+            style="display:none; margin-top:20px; padding:20px; background:#f0f9ff; border-left:4px solid #0ea5e9; border-radius:8px; animation: fadeIn 0.3s; position: relative;">
+            <h4 style="margin: 0 0 10px 0; color: #0369a1;">Patient Encryption Status</h4>
+
+            <!-- Decrypt Button Overlay Logic -->
+            <button id="decryptBtn" class="btn"
+                style="position: absolute; top: 20px; right: 20px; background: #000; color: #0f0; border: 1px solid #0f0; font-family: monospace;"
+                onclick="promptPassKey()">
+                <i class="fas fa-unlock"></i> DECRYPT
+            </button>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                    <strong>Name:</strong> <span id="bdName"
+                        style="background:#e0f2fe; padding:2px 5px; border-radius:4px; font-family:monospace;">********</span>
+                </div>
+                <div>
+                    <strong>Condition:</strong> <span id="bdCondition" style="font-weight: bold;">********</span>
+                </div>
+                <div>
+                    <strong>Status:</strong> <span id="bdStatus">Unknown</span>
+                </div>
+                <div>
+                    <strong>Doctor:</strong> <span id="bdDoctor">********</span>
+                </div>
+            </div>
+
+            <!-- Send Alert Section (NEW) -->
+            <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #bae6fd;">
+                <strong><i class="fas fa-exclamation-triangle"></i> Actions</strong>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <input type="text" id="alertMsg" placeholder="Type alert reason..."
+                        style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    <button class="btn" style="background: #ef4444; color: white;" onclick="sendDoctorAlert()">
+                        Send Alert <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="closeModal('bedsModal')" class="btn"
+            style="margin-top: 20px; width: 100%; background: #e2e8f0; color: #475569;">Close</button>
+    </div>
+</div>
+
+<!-- PASS KEY MODAL -->
+<div id="passKeyModal" class="modal-overlay" style="z-index: 2000;">
+    <div class="passkey-display">
+        <div style="font-size: 2rem; margin-bottom: 20px;"><i class="fas fa-shield-alt"></i> SECURITY CHECK</div>
+        <p>ENTER AUTHORIZATION CODE</p>
+        <input type="password" id="passKeyInput" class="passkey-input" placeholder="ACCESS CODE" maxlength="4">
+        <button onclick="verifyPassKey()" class="passkey-btn">UNLOCK DATABASE</button>
+        <button onclick="closePassKeyModal()"
+            style="background:transparent; color:#ef4444; border:none; margin-top:10px; cursor:pointer;">CANCEL</button>
+    </div>
+</div>
+
+
+<!-- Alerts Modal -->
+<div id="alertsModal" class="modal-overlay" onclick="closeModal('alertsModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <h3><i class="fas fa-bell" style="color: #ef4444;"></i> Active Alerts</h3>
+        <p class="text-gray-500 mb-4">Critical pending notifications.</p>
+
+        <div
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+            {% for alert in alerts %}
+            <div
+                style="padding: 15px; border-top: 4px solid #ef4444; background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center;">
+
+                <i class="fas fa-exclamation-circle" style="color: #ef4444; font-size: 2rem; margin-bottom: 10px;"></i>
+
+                <!-- Simplified Content per User Request -->
+                <div style="font-size: 1.2rem; font-weight: bold; color: #1e293b; margin-bottom: 5px;">
+                    {{ alert.patient.name }}
+                </div>
+                <div style="font-size: 0.9rem; color: #64748b;">
+                    Ward: <span style="font-weight: 600; color: #0f172a;">{{ alert.patient.bed_number }}</span>
+                </div>
+
+            </div>
+            {% else %}
+            <p style="text-align: center; padding: 20px; color: #16a34a; grid-column: 1/-1;">No active alerts.</p>
+            {% endfor %}
+        </div>
+        <button onclick="closeModal('alertsModal')" class="btn"
+            style="margin-top: 20px; width: 100%; background: #e2e8f0; color: #475569;">Close</button>
+    </div>
+</div>
+
+<script>
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // Modal state for current selection
+    let currentPatientId = null;
+    let currentDocId = null;
+    let currentBedData = {};
+    let decryptionTimer = null;
+    let targetAction = null; // Store what we want to decrypt
+
+    function showBedDetails(name, condition, status, doc, docId, pId) {
+        document.getElementById('bedDetailPanel').style.display = 'block';
+
+        // Store Real Data
+        currentBedData = { name, condition, status, doc };
+        currentPatientId = pId;
+        currentDocId = docId;
+
+        // Reset Logic
+        resetEncryption();
+    }
+
+    function resetEncryption() {
+        const nameEl = document.getElementById('bdName');
+        const condEl = document.getElementById('bdCondition');
+        const docEl = document.getElementById('bdDoctor');
+
+        // Show Encrypted State
+        nameEl.innerHTML = '<i class="fas fa-lock"></i> Encrypted';
+        nameEl.style.fontFamily = 'monospace';
+        nameEl.style.background = '#e0f2fe';
+
+        condEl.innerText = '********';
+        condEl.style.color = 'inherit';
+
+        docEl.innerText = '********';
+        document.getElementById('bdStatus').innerText = '********';
+
+        // Show Button
+        document.getElementById('decryptBtn').style.display = 'block';
+
+        // Clear Timer if any
+        if (decryptionTimer) clearTimeout(decryptionTimer);
+    }
+
+    function promptPassKey() {
+        document.getElementById('passKeyModal').style.display = 'flex';
+        document.getElementById('passKeyInput').value = '';
+        document.getElementById('passKeyInput').focus();
+    }
+
+    function closePassKeyModal() {
+        document.getElementById('passKeyModal').style.display = 'none';
+    }
+
+    function verifyPassKey() {
+        const key = document.getElementById('passKeyInput').value;
+        if (key === '1234') { // Secure PassKey
+            closePassKeyModal();
+            decryptData(); // Execute reveal
+        } else {
+            alert('ACCESS DENIED: Invalid Pass Key');
+            document.getElementById('passKeyInput').value = '';
+        }
+    }
+
+    function decryptData() {
+        // Show Real Data
+        const nameEl = document.getElementById('bdName');
+        const condEl = document.getElementById('bdCondition');
+        const docEl = document.getElementById('bdDoctor');
+
+        nameEl.style.fontFamily = 'inherit';
+        nameEl.style.background = 'transparent';
+        nameEl.innerHTML = currentBedData.name;
+
+        condEl.innerText = currentBedData.condition;
+        if (currentBedData.condition === 'Critical') condEl.style.color = 'red';
+        else if (currentBedData.condition === 'Serious') condEl.style.color = 'orange';
+        else condEl.style.color = 'green';
+
+        document.getElementById('bdStatus').innerText = currentBedData.status;
+        docEl.innerText = currentBedData.doc || 'Unassigned';
+
+        // Hide Button
+        document.getElementById('decryptBtn').style.display = 'none';
+
+        // 5 Second Timer to Re-encrypt
+        decryptionTimer = setTimeout(() => {
+            resetEncryption();
+        }, 5000);
+    }
+
+    function sendDoctorAlert() {
+        const msg = document.getElementById('alertMsg').value;
+        if (!msg) {
+            alert("Please enter a message!");
+            return;
+        }
+        if (!currentPatientId) return;
+
+        fetch('/api/alert/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                patient_id: currentPatientId,
+                doctor_id: currentDocId,
+                message: msg
+            })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("Alert Sent Successfully!");
+                    document.getElementById('alertMsg').value = '';
+                } else {
+                    alert("Failed: " + data.message);
+                }
+            });
+    }
+
+    function searchInventory() {
+        let input = document.getElementById('invSearch');
+        let filter = input.value.toUpperCase();
+        let table = document.querySelector(".inventory-table");
+        let tr = table.getElementsByTagName("tr");
+
+        for (let i = 1; i < tr.length; i++) {
+            let td = tr[i].getElementsByTagName("td")[0];
+            if (td) {
+                let txtValue = td.textContent || td.innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }
+        }
+    }
+
+    function updateStock(id) {
+        let qty = document.getElementById('qty-' + id).value;
+        let btn = event.target;
+        let originalText = btn.innerText;
+        btn.innerText = '...';
+
+        fetch('/api/inventory/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: 'id=' + id + '&quantity=' + qty
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    btn.innerText = 'Saved';
+                    btn.style.background = '#22c55e';
+                    btn.style.color = 'white';
+
+                    // Update Badge
+                    let badge = document.getElementById('status-' + id);
+                    badge.innerText = data.new_status;
+                    badge.className = 'badge'; // reset
+                    let statusClass = 'status-' + data.new_status.toLowerCase().replace(/ /g, '-');
+                    badge.classList.add(statusClass);
+
+                    setTimeout(() => {
+                        btn.innerText = originalText;
+                        btn.style.background = ''; // reset
+                        btn.style.color = '';
+                    }, 1000);
+                } else {
+                    alert('Error updating: ' + data.message);
+                    btn.innerText = originalText;
+                }
+            });
+    }
+
+    // Real-time Audit Logs
+    setInterval(fetchAuditLogs, 2000);
+
+    function fetchAuditLogs() {
+        fetch('/api/audit/latest')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('auditLogBody');
+                if (!tbody) return;
+
+                // Get current top ID
+                const currentFirst = tbody.querySelector('tr');
+                const currentTopId = currentFirst ? parseInt(currentFirst.getAttribute('data-id')) : 0;
+
+                const newLogs = data.filter(log => log.id > currentTopId);
+
+                newLogs.reverse().forEach(log => {
+                    const row = document.createElement('tr');
+                    row.setAttribute('data-id', log.id);
+                    row.style.borderBottom = '1px solid #f5f5f5';
+                    row.className = 'new-row';
+
+                    row.innerHTML = `
+                        <td style="padding: 10px; color: #64748b;">${log.time}</td>
+                        <td style="padding: 10px; font-weight: 500;">${log.username} <span style="font-size: 0.8rem; color: #94a3b8;">(${log.role})</span></td>
+                        <td style="padding: 10px;">${log.action}</td>
+                        <td style="padding: 10px;">${log.target}</td>
+                    `;
+
+                    tbody.insertBefore(row, tbody.firstChild);
+
+                    if (tbody.children.length > 20) {
+                        tbody.removeChild(tbody.lastChild);
+                    }
+                });
+            })
+            .catch(err => console.error("Audit poll error:", err));
+    }
+</script>
+{% endblock %}

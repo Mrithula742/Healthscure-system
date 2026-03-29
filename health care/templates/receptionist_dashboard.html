@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2><i class="fas fa-user-plus"></i> Receptionist Dashboard</h2>
+
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 20px;
+        perspective: 1000px;
+    }
+
+    .form-card {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        opacity: 0;
+        /* Hidden by default for animation */
+        animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        border-top: 5px solid #667eea;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* Fallback for no animation support or if JS fails */
+    @media (prefers-reduced-motion: reduce) {
+        .form-card {
+            opacity: 1;
+            animation: none;
+        }
+    }
+
+    .form-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    .form-card:nth-child(1) {
+        animation-delay: 0.1s;
+        border-color: #4e54c8;
+    }
+
+    .form-card:nth-child(2) {
+        animation-delay: 0.3s;
+        border-color: #11998e;
+    }
+
+    .form-card:nth-child(3) {
+        animation-delay: 0.5s;
+        border-color: #ff512f;
+    }
+
+    @keyframes fadeInUp {
+        0% {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .form-card h3 {
+        margin-top: 0;
+        margin-bottom: 20px;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 500;
+        color: #555;
+        font-size: 0.9rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        transition: border-color 0.3s;
+    }
+
+    .form-control:focus {
+        border-color: #667eea;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .btn-submit {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        color: white;
+        transition: background 0.3s, transform 0.2s;
+        margin-top: 10px;
+    }
+
+    .btn-submit:active {
+        transform: scale(0.98);
+    }
+</style>
+
+<div class="dashboard-grid">
+    <!-- Form 1: Register New Patient (Blue) -->
+    <div class="form-card">
+        <h3><i class="fas fa-hospital-user" style="color: #4e54c8;"></i> Register New Patient</h3>
+        <form action="{{ url_for('add_patient') }}" method="POST">
+            <div class="form-group">
+                <label>Patient Full Name</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g. John Doe" required>
+            </div>
+            <div class="form-group" style="display: flex; gap: 10px;">
+                <div style="flex: 1;">
+                    <label>Age</label>
+                    <input type="number" name="age" class="form-control" required>
+                </div>
+                <div style="flex: 1;">
+                    <label>Gender</label>
+                    <select name="gender" class="form-control">
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" name="phone" class="form-control" placeholder="+1..." required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" class="form-control" placeholder="patient@example.com">
+            </div>
+            <div class="form-group">
+                <label>Complete Address</label>
+                <textarea name="address" class="form-control" rows="2" placeholder="123 Main St..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Reason for Visit</label>
+                <input type="text" name="reason" class="form-control" placeholder="Symptoms..." required>
+            </div>
+            <div class="form-group">
+                <label>Assign to Doctor</label>
+                <select name="doctor_id" class="form-control">
+                    {% for doc in doctors %}
+                    <option value="{{ doc.id }}">Dr. {{ doc.username }} ({{ doc.role.title() }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn-submit"
+                style="background: linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%);">
+                <i class="fas fa-check-circle"></i> Register & Admit
+            </button>
+        </form>
+    </div>
+
+    <!-- Form 2: Doctor Appointment (Green) -->
+    <div class="form-card">
+        <h3><i class="fas fa-calendar-check" style="color: #11998e;"></i> Doctor Appointment</h3>
+        <form action="{{ url_for('book_appointment') }}" method="POST">
+            <div class="form-group">
+                <label>Patient Name</label>
+                <input type="text" name="name" class="form-control" required>
+            </div>
+            <div class="form-group" style="display: flex; gap: 10px;">
+                <div style="flex: 1;">
+                    <label>Age</label>
+                    <input type="number" name="age" class="form-control" required>
+                </div>
+                <div style="flex: 1;">
+                    <label>Gender</label>
+                    <select name="gender" class="form-control">
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Date of Birth</label>
+                <input type="date" name="dob" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Appointment Reason</label>
+                <textarea name="reason" class="form-control" rows="2" placeholder="Why do they need to see a doctor?"
+                    required></textarea>
+            </div>
+            <div class="form-group">
+                <label>Previous Hospital Visit?</label>
+                <select name="previous_visit" class="form-control">
+                    <option value="No">No - First Time</option>
+                    <option value="Yes">Yes - Returning Patient</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Assign to Doctor</label>
+                <select name="doctor_id" class="form-control">
+                    {% for doc in doctors %}
+                    <option value="{{ doc.id }}">Dr. {{ doc.username }} ({{ doc.role.title() }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn-submit"
+                style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                <i class="fas fa-calendar-plus"></i> Schedule Appointment
+            </button>
+        </form>
+    </div>
+
+    <!-- Form 3: Lab Appointment (Orange) -->
+    <div class="form-card">
+        <h3><i class="fas fa-flask" style="color: #ff512f;"></i> Lab Appointment</h3>
+        <form action="{{ url_for('book_lab') }}" method="POST">
+            <div class="form-group">
+                <label>Patient Name</label>
+                <input type="text" name="name" class="form-control" required>
+            </div>
+            <div class="form-group" style="display: flex; gap: 10px;">
+                <div style="flex: 1;">
+                    <label>Age</label>
+                    <input type="number" name="age" class="form-control" required>
+                </div>
+                <div style="flex: 1;">
+                    <label>Gender</label>
+                    <select name="gender" class="form-control">
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Test Required</label>
+                <select name="test_type" class="form-control">
+                    <option value="Blood Test (CBC)">Blood Test (CBC)</option>
+                    <option value="Lipid Profile">Lipid Profile</option>
+                    <option value="Thyroid Profile">Thyroid Profile</option>
+                    <option value="Urinalysis">Urinalysis</option>
+                    <option value="X-Ray">X-Ray</option>
+                    <option value="MRI Scan">MRI Scan</option>
+                    <option value="Ultrasound">Ultrasound</option>
+                    <option value="COVID-19 PCR">COVID-19 PCR</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <div class="alert alert-info"
+                    style="font-size: 0.85rem; padding: 10px; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; border-radius: 5px;">
+                    <i class="fas fa-info-circle"></i> Result will be sent to the Lab Dashboard.
+                </div>
+            </div>
+            <button type="submit" class="btn-submit"
+                style="background: linear-gradient(135deg, #ff512f 0%, #dd2476 100%);">
+                <i class="fas fa-microscope"></i> Book Lab Test
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

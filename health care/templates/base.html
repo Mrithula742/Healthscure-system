@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureHealth | Enterprise</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Professional Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <div style="background: var(--primary); color: white; padding: 8px; border-radius: 6px;">
+                <i class="fas fa-heartbeat"></i>
+            </div>
+            <span>SecureHealth<span
+                    style="color: var(--primary); font-size: 0.5em; vertical-align: super;">PRO</span></span>
+        </a>
+        <div class="nav-links">
+            {% if session.get('user_id') %}
+            <span class="badge badge-blue">{{ session.get('role')|upper }}</span>
+            <a href="{{ url_for('logout') }}" class="btn-logout" title="Secure Logout">
+                <i class="fas fa-power-off"></i>
+            </a>
+            {% else %}
+            <a href="{{ url_for('hacker_view') }}" class="btn-hacker">
+                <i class="fas fa-user-secret"></i> Simulate Breach
+            </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="container animate-fade-in">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+            <i class="fas fa-info-circle"></i> {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.8rem;">
+        <p>&copy; 2026 SecureHealth Systems. ISO 27001 Certified Architecture.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=2"></script>
+</body>
+
+</html>

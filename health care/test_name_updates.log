@@ -1,0 +1,154 @@
+2026-01-22 20:58:33,871 - INFO - ============================================================
+2026-01-22 20:58:33,872 - INFO - Starting test name updates
+2026-01-22 20:58:33,872 - INFO - ============================================================
+2026-01-22 20:58:33,937 - INFO -   Old: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,937 - INFO -   New: Blood tests
+2026-01-22 20:58:33,937 - INFO -   Lab Request ID: 2
+2026-01-22 20:58:33,937 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,940 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,941 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,945 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,947 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,948 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,949 - INFO - ============================================================
+2026-01-22 20:58:33,949 - INFO - Verification: Current lab requests
+2026-01-22 20:58:33,949 - INFO - ============================================================
+2026-01-22 20:58:33,950 - INFO - Patient: Bruce Banner (ID: P010)
+2026-01-22 20:58:33,950 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,950 - INFO -   Status: Pending
+2026-01-22 20:58:33,950 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,951 - INFO - Patient: Bruce Wayne (ID: P004)
+2026-01-22 20:58:33,951 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,951 - INFO -   Status: Pending
+2026-01-22 20:58:33,951 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,951 - INFO - Patient: Diana Prince (ID: P005)
+2026-01-22 20:58:33,951 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,952 - INFO -   Status: Pending
+2026-01-22 20:58:33,952 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,952 - INFO - Patient: Eleven Ives (ID: P003)
+2026-01-22 20:58:33,952 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,952 - INFO -   Status: Pending
+2026-01-22 20:58:33,952 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,952 - INFO - Patient: Natasha Romanoff (ID: P008)
+2026-01-22 20:58:33,953 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,953 - INFO -   Status: Pending
+2026-01-22 20:58:33,953 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,953 - INFO - Patient: Peter Parker (ID: P009)
+2026-01-22 20:58:33,953 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,954 - INFO -   Status: Pending
+2026-01-22 20:58:33,954 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,954 - INFO - Patient: Sarah Connor (ID: P001)
+2026-01-22 20:58:33,954 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,954 - INFO -   Status: Pending
+2026-01-22 20:58:33,954 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,954 - INFO - Patient: Steve Rogers (ID: P007)
+2026-01-22 20:58:33,955 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,955 - INFO -   Status: Pending
+2026-01-22 20:58:33,955 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,955 - INFO - Patient: Tony Stark (ID: P006)
+2026-01-22 20:58:33,955 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,955 - INFO -   Status: Pending
+2026-01-22 20:58:33,955 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,955 - INFO - Patient: Walter White (ID: P002)
+2026-01-22 20:58:33,955 - INFO -   Test: Blood tests
+2026-01-22 20:58:33,956 - INFO -   Status: Pending
+2026-01-22 20:58:33,956 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,956 - INFO - Patient: Wanda Maximoff (ID: P011)
+2026-01-22 20:58:33,956 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:58:33,956 - INFO -   Status: Pending
+2026-01-22 20:58:33,956 - INFO - ------------------------------------------------------------
+2026-01-22 20:58:33,956 - INFO - ============================================================
+2026-01-22 20:58:33,957 - INFO - Update process completed
+2026-01-22 20:58:33,957 - INFO - ============================================================
+2026-01-22 20:59:10,252 - INFO - ============================================================
+2026-01-22 20:59:10,252 - INFO - Checking current database state
+2026-01-22 20:59:10,252 - INFO - ============================================================
+2026-01-22 20:59:10,252 - INFO - Current lab requests in database:
+2026-01-22 20:59:10,252 - INFO -   Bruce Banner (ID: P010) - Request #10: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,252 - INFO -   Bruce Wayne (ID: P004) - Request #4: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,253 - INFO -   Diana Prince (ID: P005) - Request #5: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,253 - INFO -   Eleven Ives (ID: P003) - Request #3: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,253 - INFO -   Natasha Romanoff (ID: P008) - Request #8: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,253 - INFO -   Peter Parker (ID: P009) - Request #9: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,253 - INFO -   Sarah Connor (ID: P001) - Request #1: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,254 - INFO -   Steve Rogers (ID: P007) - Request #7: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,254 - INFO -   Tony Stark (ID: P006) - Request #6: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,254 - INFO -   Walter White (ID: P002) - Request #2: Blood tests [Pending]
+2026-01-22 20:59:10,254 - INFO -   Wanda Maximoff (ID: P011) - Request #11: Comprehensive Metabolic Panel [Pending]
+2026-01-22 20:59:10,254 - INFO - ============================================================
+2026-01-22 20:59:10,254 - INFO - Starting test name updates
+2026-01-22 20:59:10,254 - INFO - ============================================================
+2026-01-22 20:59:10,259 - INFO -   Old: Blood tests
+2026-01-22 20:59:10,259 - INFO -   New: Blood tests
+2026-01-22 20:59:10,260 - INFO -   Lab Request ID: 2
+2026-01-22 20:59:10,260 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,266 - INFO -   Old: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,266 - INFO -   New: Lipid profile
+2026-01-22 20:59:10,266 - INFO -   Lab Request ID: 3
+2026-01-22 20:59:10,266 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,273 - INFO -   Old: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,275 - INFO -   New: Liver function test
+2026-01-22 20:59:10,275 - INFO -   Lab Request ID: 4
+2026-01-22 20:59:10,276 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,288 - INFO -   Old: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,289 - INFO -   New: Infection related test
+2026-01-22 20:59:10,289 - INFO -   Lab Request ID: 5
+2026-01-22 20:59:10,290 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,300 - INFO -   Old: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,300 - INFO -   New: Hormones and special test
+2026-01-22 20:59:10,300 - INFO -   Lab Request ID: 6
+2026-01-22 20:59:10,300 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,308 - INFO -   Old: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,309 - INFO -   New: Heart related test
+2026-01-22 20:59:10,309 - INFO -   Lab Request ID: 10
+2026-01-22 20:59:10,309 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,309 - INFO - ============================================================
+2026-01-22 20:59:10,309 - INFO - Verification: Updated lab requests
+2026-01-22 20:59:10,309 - INFO - ============================================================
+2026-01-22 20:59:10,310 - INFO - Patient: Bruce Banner (ID: P010)
+2026-01-22 20:59:10,310 - INFO -   Test: Heart related test
+2026-01-22 20:59:10,310 - INFO -   Status: Pending
+2026-01-22 20:59:10,310 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,310 - INFO - Patient: Bruce Wayne (ID: P004)
+2026-01-22 20:59:10,310 - INFO -   Test: Liver function test
+2026-01-22 20:59:10,311 - INFO -   Status: Pending
+2026-01-22 20:59:10,311 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,311 - INFO - Patient: Diana Prince (ID: P005)
+2026-01-22 20:59:10,311 - INFO -   Test: Infection related test
+2026-01-22 20:59:10,311 - INFO -   Status: Pending
+2026-01-22 20:59:10,311 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,312 - INFO - Patient: Eleven Ives (ID: P003)
+2026-01-22 20:59:10,312 - INFO -   Test: Lipid profile
+2026-01-22 20:59:10,312 - INFO -   Status: Pending
+2026-01-22 20:59:10,312 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,312 - INFO - Patient: Natasha Romanoff (ID: P008)
+2026-01-22 20:59:10,312 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,313 - INFO -   Status: Pending
+2026-01-22 20:59:10,313 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,314 - INFO - Patient: Peter Parker (ID: P009)
+2026-01-22 20:59:10,314 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,314 - INFO -   Status: Pending
+2026-01-22 20:59:10,314 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,314 - INFO - Patient: Sarah Connor (ID: P001)
+2026-01-22 20:59:10,315 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,315 - INFO -   Status: Pending
+2026-01-22 20:59:10,315 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,315 - INFO - Patient: Steve Rogers (ID: P007)
+2026-01-22 20:59:10,315 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,316 - INFO -   Status: Pending
+2026-01-22 20:59:10,316 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,316 - INFO - Patient: Tony Stark (ID: P006)
+2026-01-22 20:59:10,316 - INFO -   Test: Hormones and special test
+2026-01-22 20:59:10,316 - INFO -   Status: Pending
+2026-01-22 20:59:10,316 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,317 - INFO - Patient: Walter White (ID: P002)
+2026-01-22 20:59:10,317 - INFO -   Test: Blood tests
+2026-01-22 20:59:10,317 - INFO -   Status: Pending
+2026-01-22 20:59:10,317 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,317 - INFO - Patient: Wanda Maximoff (ID: P011)
+2026-01-22 20:59:10,317 - INFO -   Test: Comprehensive Metabolic Panel
+2026-01-22 20:59:10,317 - INFO -   Status: Pending
+2026-01-22 20:59:10,318 - INFO - ------------------------------------------------------------
+2026-01-22 20:59:10,318 - INFO - ============================================================
+2026-01-22 20:59:10,318 - INFO - Update process completed successfully
+2026-01-22 20:59:10,318 - INFO - ============================================================

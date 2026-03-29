@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Inline override for hacker view only */
+    body {
+        background: #000 !important;
+        font-family: 'Courier New', monospace !important;
+        color: #0f0;
+    }
+
+    .navbar {
+        display: none;
+    }
+
+    /* Hide Scrollbar but allow scrolling */
+    .terminal-card::-webkit-scrollbar {
+        display: none;
+    }
+
+    .terminal-card {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+</style>
+
+<div style="padding: 20px;">
+    <div
+        style="border-bottom: 2px solid red; padding-bottom: 10px; margin-bottom: 20px; display:flex; justify-content:space-between; align-items:center;">
+        <h1 style="color: red; margin:0; text-shadow: 0 0 10px red;">⚠️ SYSTEM BREACH_DETECTED ⚠️</h1>
+        <a href="/" style="background:red; color:white; text-decoration:none; padding:5px 15px; font-weight:bold;">ABORT
+            CONNECTION</a>
+    </div>
+
+    <div style="margin-bottom: 20px; color: #666;">
+        > ATTACK_VECTOR: SQL_INJECTION<br>
+        > TARGET: MEDICAL_RECORDS_DB<br>
+        > STATUS: <span class="warning-glitch">ENCRYPTION DETECTED (AES-256)</span><br>
+        > DECRYPTION_ATTEMPT: <span style="color:red">FAILED</span>
+    </div>
+
+    <div class="terminal-card" style="padding: 10px; height: 75vh; overflow-y: scroll;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead style="border-bottom: 1px solid #333; color: #555;">
+                <tr>
+                    {% for col in columns %}
+                    {% if col != 'patient_id' %}
+                    <th style="text-align:left; padding:5px;">{{ col|upper }}</th>
+                    {% endif %}
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr style="border-bottom: 1px solid #222;">
+                    {% for cell in row %}
+                    {% if loop.index0 != 1 %}
+                    <td style="padding: 5px; vertical-align: top;">
+                        {% if cell is string and cell.startswith('gAAAA') %}
+                        <!-- Show LONG scrambling text to confuse hacker -->
+                        <div class="scramble-text">
+                            {{ cell[:60] }}...
+                            <br>
+                            <span style="opacity:0.5; font-size:0.7em;">[0x{{ cell[-10:]|length * 941 }}
+                                BLOCK_LOCKED]</span>
+                        </div>
+                        {% else %}
+                        <span style="color: #666;">{{ cell }}</span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Fake scrolling data stream -->
+        <div id="matrix-stream" style="margin-top: 20px; opacity: 0.3; word-wrap: break-word;"></div>
+    </div>
+</div>
+
+<script>
+    // Matrix rain simulation effect at bottom
+    setInterval(() => {
+        const stream = document.getElementById('matrix-stream');
+        const chars = '01101010010101010101010001010101gAAAAABcw';
+        let line = '';
+        for (let i = 0; i < 100; i++) {
+            line += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        const div = document.createElement('div');
+        div.innerText = line;
+        div.style.color = Math.random() > 0.9 ? 'red' : 'green';
+        stream.appendChild(div);
+
+        if (stream.children.length > 10) stream.removeChild(stream.firstChild);
+
+        // Auto scroll
+        const container = document.querySelector('.terminal-card');
+        container.scrollTop = container.scrollHeight;
+    }, 100);
+</script>
+{% endblock %}

@@ -1,0 +1,1063 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section"
+    style="margin-bottom: 30px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+        <h2 style="margin-bottom: 5px;"><i class="fas fa-flask"></i> Lab Technician Dashboard</h2>
+        <p style="color: var(--text-muted); margin: 0;">Process test requests and submit encrypted results</p>
+    </div>
+    <div style="display: flex; gap: 15px;">
+        <span class="badge badge-blue"><i class="fas fa-hourglass-half"></i> {{ requests|length }} Pending</span>
+        <span class="badge" style="background: #10b981; color: white;"><i class="fas fa-check-circle"></i> {{
+            mock_history|length if mock_history else 0 }} History Records</span>
+        <span class="badge" style="background: #f59e0b; color: white;"><i class="fas fa-calendar"></i> {{
+            appointments|length }} Appointments</span>
+    </div>
+</div>
+
+<!-- Navigation Tabs -->
+<div style="margin-bottom: 25px; border-bottom: 2px solid #e5e7eb;">
+    <div style="display: flex; gap: 10px;">
+        <button class="tab-btn active" onclick="showTab('doctor-requests')" id="tab-doctor-requests">
+            <i class="fas fa-user-md"></i> Doctor Requests
+        </button>
+        <button class="tab-btn" onclick="showTab('test-history')" id="tab-test-history">
+            <i class="fas fa-history"></i> Test History
+        </button>
+        <button class="tab-btn" onclick="showTab('appointments')" id="tab-appointments">
+            <i class="fas fa-calendar-alt"></i> Appointments
+        </button>
+    </div>
+</div>
+
+<style>
+    .tab-btn {
+        background: none;
+        border: none;
+        padding: 12px 24px;
+        font-size: 1rem;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s ease;
+        font-weight: 500;
+    }
+
+    .tab-btn:hover {
+        color: var(--primary);
+        background: rgba(14, 165, 233, 0.05);
+    }
+
+    .tab-btn.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+        background: rgba(14, 165, 233, 0.1);
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .history-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        border-left: 4px solid #10b981;
+        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        border-radius: 8px;
+        margin-bottom: 12px;
+        transition: transform 0.2s ease;
+    }
+
+    .history-item:hover {
+        transform: translateX(5px);
+    }
+
+    .appointment-card {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 18px;
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        border-left: 4px solid #f59e0b;
+        border-radius: 8px;
+        margin-bottom: 12px;
+    }
+
+    .appointment-time {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #92400e;
+        min-width: 100px;
+    }
+</style>
+
+<!-- Doctor Requests Tab (Pending Tests) -->
+<div id="doctor-requests" class="tab-content active">
+
+    <div class="dashboard-grid" style="grid-template-columns: 1fr;">
+        {% if requests %}
+        {% for req in requests %}
+        <div class="card"
+            style="border: 2px solid #db2777; background: #fff1f2; box-shadow: 0 4px 6px rgba(219, 39, 119, 0.1);">
+            <div class="card-header"
+                style="background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); margin: -24px -24px 20px -24px; padding: 20px; border-radius: 12px 12px 0 0; border-bottom: 2px solid #f9a8d4;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3 style="margin: 0; color: #be185d;"><i class="fas fa-vial"></i> {{ req.test_type }}
+                        </h3>
+                        <p style="margin: 5px 0 0 0; color: #831843; font-size: 0.9rem;">
+                            Patient: <strong>{{ req.patient.name }}</strong> ({{ req.patient.patient_id }}) |
+                            Requested by: <strong>Dr. {{ req.doctor.username|capitalize }}</strong>
+                        </p>
+                    </div>
+                    <span class="badge"
+                        style="background: #ffffff; color: #be185d; border: 1px solid #f472b6; font-size: 0.85rem;">{{
+                        req.priority
+                        or
+                        'Routine' }}</span>
+                </div>
+            </div>
+
+            <form action="{{ url_for('upload_lab_report', req_id=req.id) }}" method="POST" style="padding: 10px;">
+
+                {% if 'Blood tests' in req.test_type %}
+                <!-- Blood Tests Panel (Comprehensive) -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-tint"></i> Blood Tests Panel
+                    Results</h4>
+
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Hemoglobin (g/dL)</label>
+                        <input type="text" name="hemoglobin" class="medical-input" placeholder="e.g., 13.5" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">WBC Count (×10³/µL)</label>
+                        <input type="text" name="wbc" class="medical-input" placeholder="e.g., 7.2" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Platelet Count (×10³/µL)</label>
+                        <input type="text" name="platelets" class="medical-input" placeholder="e.g., 250" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">RBC Count (×10⁶/µL)</label>
+                        <input type="text" name="rbc" class="medical-input" placeholder="e.g., 4.8" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Hematocrit (%)</label>
+                        <input type="text" name="hematocrit" class="medical-input" placeholder="e.g., 42.0" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">MCV (fL)</label>
+                        <input type="text" name="mcv" class="medical-input" placeholder="e.g., 88" required>
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Notes</label>
+                    <textarea name="notes" class="medical-input" rows="3"
+                        placeholder="Any abnormalities, clinical observations, or recommendations..."></textarea>
+                </div>
+
+                {% elif 'Hematology' in req.test_type %}
+                <!-- Hematology Panel -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-microscope"></i> Hematology
+                    Panel
+                    Results</h4>
+
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Hemoglobin (g/dL)</label>
+                        <input type="text" name="hemoglobin" class="medical-input" placeholder="e.g., 14.2" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Hematocrit (%)</label>
+                        <input type="text" name="hematocrit" class="medical-input" placeholder="e.g., 42.5" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">WBC Count (×10³/µL)</label>
+                        <input type="text" name="wbc" class="medical-input" placeholder="e.g., 6.8" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">RBC Count (×10⁶/µL)</label>
+                        <input type="text" name="rbc" class="medical-input" placeholder="e.g., 4.9" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Platelet Count (×10³/µL)</label>
+                        <input type="text" name="platelets" class="medical-input" placeholder="e.g., 280" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">MCV (fL)</label>
+                        <input type="text" name="mcv" class="medical-input" placeholder="e.g., 90" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">MCH (pg)</label>
+                        <input type="text" name="mch" class="medical-input" placeholder="e.g., 30" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">MCHC (g/dL)</label>
+                        <input type="text" name="mchc" class="medical-input" placeholder="e.g., 34" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Neutrophils (%)</label>
+                        <input type="text" name="neutrophils" class="medical-input" placeholder="e.g., 60">
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Lymphocytes (%)</label>
+                        <input type="text" name="lymphocytes" class="medical-input" placeholder="e.g., 30">
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Notes</label>
+                    <textarea name="notes" class="medical-input" rows="3"
+                        placeholder="Blood cell morphology, abnormalities, clinical interpretation..."></textarea>
+                </div>
+
+                {% elif 'Blood sugar' in req.test_type %}
+                <!-- Blood Sugar Test Panel -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-heartbeat"></i> Blood Sugar
+                    Panel
+                    Results</h4>
+
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Fasting Blood Glucose (mg/dL)</label>
+                        <input type="text" name="fasting_glucose" class="medical-input" placeholder="e.g., 95" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Random Blood Glucose (mg/dL)</label>
+                        <input type="text" name="random_glucose" class="medical-input" placeholder="e.g., 120">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">HbA1c (%)</label>
+                        <input type="text" name="hba1c" class="medical-input" placeholder="e.g., 5.6" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Post-Prandial Glucose (mg/dL)</label>
+                        <input type="text" name="postprandial" class="medical-input" placeholder="e.g., 140">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Insulin Level (µU/mL)</label>
+                        <input type="text" name="insulin" class="medical-input" placeholder="e.g., 8.5">
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">C-Peptide (ng/mL)</label>
+                        <input type="text" name="cpeptide" class="medical-input" placeholder="e.g., 2.0">
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Notes</label>
+                    <textarea name="notes" class="medical-input" rows="3"
+                        placeholder="Diabetes risk assessment, glucose control status, recommendations..."></textarea>
+                </div>
+
+                {% elif 'Serology' in req.test_type or 'immunology' in req.test_type %}
+                <!-- Serology and Immunology Panel -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-shield-virus"></i> Serology &
+                    Immunology Panel Results</h4>
+
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">IgG (mg/dL)</label>
+                        <input type="text" name="igg" class="medical-input" placeholder="e.g., 1200" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">IgM (mg/dL)</label>
+                        <input type="text" name="igm" class="medical-input" placeholder="e.g., 150" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">IgA (mg/dL)</label>
+                        <input type="text" name="iga" class="medical-input" placeholder="e.g., 250" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">IgE (IU/mL)</label>
+                        <input type="text" name="ige" class="medical-input" placeholder="e.g., 100">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">C3 Complement (mg/dL)</label>
+                        <input type="text" name="c3" class="medical-input" placeholder="e.g., 120">
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">C4 Complement (mg/dL)</label>
+                        <input type="text" name="c4" class="medical-input" placeholder="e.g., 30">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">ANA (Antinuclear Antibody)</label>
+                        <select name="ana" class="medical-input">
+                            <option value="Negative">Negative</option>
+                            <option value="Positive">Positive</option>
+                        </select>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">RF (Rheumatoid Factor) IU/mL</label>
+                        <input type="text" name="rf" class="medical-input" placeholder="e.g., 15">
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Specific Antibody Tests</label>
+                    <textarea name="antibody_tests" class="medical-input" rows="2"
+                        placeholder="HIV, Hepatitis, COVID antibodies, etc..."></textarea>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Notes</label>
+                    <textarea name="notes" class="medical-input" rows="3"
+                        placeholder="Immune status, autoimmune markers, infection serology, clinical interpretation..."></textarea>
+                </div>
+
+                {% elif 'Blood Test' in req.test_type or 'CBC' in req.test_type %}
+                <!-- Blood Test Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-tint"></i> Complete Blood Count
+                    (CBC) Results</h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Hemoglobin (g/dL)</label>
+                        <input type="text" name="hemoglobin" class="medical-input" placeholder="e.g., 13.5" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">WBC Count (×10³/µL)</label>
+                        <input type="text" name="wbc" class="medical-input" placeholder="e.g., 7.2" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Platelet Count (×10³/µL)</label>
+                        <input type="text" name="platelets" class="medical-input" placeholder="e.g., 250" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">RBC Count (×10⁶/µL)</label>
+                        <input type="text" name="rbc" class="medical-input" placeholder="e.g., 4.8" required>
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Observations</label>
+                    <textarea name="notes" class="medical-input" rows="3"
+                        placeholder="Any abnormalities or notes..."></textarea>
+                </div>
+
+                {% elif 'X-Ray' in req.test_type %}
+                <!-- X-Ray Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-x-ray"></i> X-Ray Imaging
+                    Results
+                </h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Image Quality</label>
+                        <select name="image_quality" class="medical-input" required>
+                            <option value="Excellent">Excellent</option>
+                            <option value="Good">Good</option>
+                            <option value="Fair">Fair</option>
+                            <option value="Poor - Repeat Required">Poor - Repeat Required</option>
+                        </select>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Findings</label>
+                        <select name="findings" class="medical-input" required>
+                            <option value="Normal">Normal - No abnormalities detected</option>
+                            <option value="Fracture">Fracture detected</option>
+                            <option value="Inflammation">Inflammation present</option>
+                            <option value="Abnormal">Abnormal - See notes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Detailed Report</label>
+                    <textarea name="notes" class="medical-input" rows="4" placeholder="Describe findings in detail..."
+                        required></textarea>
+                </div>
+
+                {% elif 'MRI' in req.test_type %}
+                <!-- MRI Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-brain"></i> MRI Scan Results
+                </h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Scan Region</label>
+                        <input type="text" name="scan_region" class="medical-input" placeholder="e.g., Brain, Spine"
+                            required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Contrast Used</label>
+                        <select name="contrast" class="medical-input">
+                            <option value="Yes">Yes - Gadolinium</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Primary Findings</label>
+                    <textarea name="findings" class="medical-input" rows="3"
+                        placeholder="Describe structural findings..." required></textarea>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Radiologist Notes</label>
+                    <textarea name="notes" class="medical-input" rows="3"
+                        placeholder="Additional observations and recommendations..."></textarea>
+                </div>
+
+                {% elif 'Urinalysis' in req.test_type %}
+                <!-- Urinalysis Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-flask"></i> Urinalysis Results
+                </h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">pH Level</label>
+                        <input type="text" name="ph" class="medical-input" placeholder="e.g., 6.5" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Specific Gravity</label>
+                        <input type="text" name="gravity" class="medical-input" placeholder="e.g., 1.020" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Protein</label>
+                        <select name="protein" class="medical-input" required>
+                            <option value="Negative">Negative</option>
+                            <option value="Trace">Trace</option>
+                            <option value="Positive">Positive (+)</option>
+                        </select>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Glucose</label>
+                        <select name="glucose" class="medical-input" required>
+                            <option value="Negative">Negative</option>
+                            <option value="Positive">Positive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Findings</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="WBC, RBC, bacteria, crystals, etc."></textarea>
+                </div>
+
+                {% elif 'COVID' in req.test_type or 'PCR' in req.test_type %}
+                <!-- COVID/PCR Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-virus"></i> COVID-19 PCR Test
+                    Results</h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Test Result</label>
+                        <select name="result" class="medical-input" required>
+                            <option value="Negative">Negative</option>
+                            <option value="Positive">Positive</option>
+                            <option value="Inconclusive">Inconclusive - Retest Required</option>
+                        </select>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Ct Value (if positive)</label>
+                        <input type="text" name="ct_value" class="medical-input" placeholder="e.g., 28.5">
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Lab Notes</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="Sample quality, processing notes..."></textarea>
+                </div>
+
+                {% elif 'Biopsy' in req.test_type %}
+                <!-- Biopsy Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-microscope"></i> Biopsy
+                    Analysis
+                    Results</h4>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Tissue Type</label>
+                    <input type="text" name="tissue_type" class="medical-input"
+                        placeholder="e.g., Skin, Liver, Lymph Node" required>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Pathology Findings</label>
+                    <textarea name="findings" class="medical-input" rows="4"
+                        placeholder="Describe cellular characteristics, abnormalities..." required></textarea>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Diagnosis</label>
+                    <textarea name="diagnosis" class="medical-input" rows="2"
+                        placeholder="Benign, Malignant, Inconclusive..." required></textarea>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Pathologist Notes</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="Recommendations, follow-up suggestions..."></textarea>
+                </div>
+
+                {% elif 'Lipid' in req.test_type %}
+                <!-- Lipid Profile Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-heartbeat"></i> Lipid Profile
+                    Results</h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Total Cholesterol (mg/dL)</label>
+                        <input type="text" name="total_cholesterol" class="medical-input" placeholder="e.g., 180"
+                            required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">LDL Cholesterol (mg/dL)</label>
+                        <input type="text" name="ldl" class="medical-input" placeholder="e.g., 100" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">HDL Cholesterol (mg/dL)</label>
+                        <input type="text" name="hdl" class="medical-input" placeholder="e.g., 50" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Triglycerides (mg/dL)</label>
+                        <input type="text" name="triglycerides" class="medical-input" placeholder="e.g., 150" required>
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Risk Assessment & Notes</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="Cardiovascular risk level, recommendations..."></textarea>
+                </div>
+
+                {% elif 'Liver' in req.test_type %}
+                <!-- Liver Function Test Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-procedures"></i> Liver Function
+                    Test Results</h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">ALT (U/L)</label>
+                        <input type="text" name="alt" class="medical-input" placeholder="e.g., 25" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">AST (U/L)</label>
+                        <input type="text" name="ast" class="medical-input" placeholder="e.g., 30" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Bilirubin Total (mg/dL)</label>
+                        <input type="text" name="bilirubin" class="medical-input" placeholder="e.g., 0.8" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Alkaline Phosphatase (U/L)</label>
+                        <input type="text" name="alp" class="medical-input" placeholder="e.g., 70" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Albumin (g/dL)</label>
+                        <input type="text" name="albumin" class="medical-input" placeholder="e.g., 4.0" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Total Protein (g/dL)</label>
+                        <input type="text" name="total_protein" class="medical-input" placeholder="e.g., 7.0" required>
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Clinical Interpretation</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="Liver function status, abnormalities..."></textarea>
+                </div>
+
+                {% elif 'Infection' in req.test_type %}
+                <!-- Infection Related Test Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-bacterium"></i> Infection Panel
+                    Results</h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">C-Reactive Protein (mg/L)</label>
+                        <input type="text" name="crp" class="medical-input" placeholder="e.g., 5.0" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">ESR (mm/hr)</label>
+                        <input type="text" name="esr" class="medical-input" placeholder="e.g., 10" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">WBC Count (×10³/µL)</label>
+                        <input type="text" name="wbc" class="medical-input" placeholder="e.g., 8.5" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Procalcitonin (ng/mL)</label>
+                        <input type="text" name="procalcitonin" class="medical-input" placeholder="e.g., 0.2">
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Culture Results (if applicable)</label>
+                    <textarea name="culture" class="medical-input" rows="2"
+                        placeholder="Organism identified, sensitivity..."></textarea>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Findings</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="Infection indicators, recommendations..."></textarea>
+                </div>
+
+                {% elif 'Hormone' in req.test_type %}
+                <!-- Hormones and Special Test Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-dna"></i> Hormone Panel Results
+                </h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">TSH (mIU/L)</label>
+                        <input type="text" name="tsh" class="medical-input" placeholder="e.g., 2.5" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">T4 Free (ng/dL)</label>
+                        <input type="text" name="t4" class="medical-input" placeholder="e.g., 1.2">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Cortisol (µg/dL)</label>
+                        <input type="text" name="cortisol" class="medical-input" placeholder="e.g., 12.0">
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Testosterone (ng/dL)</label>
+                        <input type="text" name="testosterone" class="medical-input" placeholder="e.g., 450">
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Hormone Markers</label>
+                    <textarea name="additional" class="medical-input" rows="2"
+                        placeholder="Estrogen, Progesterone, other markers..."></textarea>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Endocrine Assessment</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="Hormonal balance, abnormalities, recommendations..."></textarea>
+                </div>
+
+                {% elif 'Heart' in req.test_type %}
+                <!-- Heart Related Test Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-heart"></i> Cardiac Panel
+                    Results
+                </h4>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">Troponin I (ng/mL)</label>
+                        <input type="text" name="troponin" class="medical-input" placeholder="e.g., 0.02" required>
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">BNP (pg/mL)</label>
+                        <input type="text" name="bnp" class="medical-input" placeholder="e.g., 50" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">CK-MB (ng/mL)</label>
+                        <input type="text" name="ckmb" class="medical-input" placeholder="e.g., 3.5">
+                    </div>
+                    <div class="medical-form-group">
+                        <label class="medical-form-label">D-Dimer (µg/mL)</label>
+                        <input type="text" name="ddimer" class="medical-input" placeholder="e.g., 0.3">
+                    </div>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">ECG Findings (if performed)</label>
+                    <textarea name="ecg" class="medical-input" rows="2"
+                        placeholder="Rhythm, ST changes, abnormalities..."></textarea>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Cardiac Risk Assessment</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="Overall cardiac status, recommendations..."></textarea>
+                </div>
+
+                {% else %}
+                <!-- Generic Test Form -->
+                <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-clipboard-check"></i> Test
+                    Results
+                </h4>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Test Findings</label>
+                    <textarea name="findings" class="medical-input" rows="4"
+                        placeholder="Enter complete test results..." required></textarea>
+                </div>
+                <div class="medical-form-group">
+                    <label class="medical-form-label">Additional Notes</label>
+                    <textarea name="notes" class="medical-input" rows="2"
+                        placeholder="Any additional observations..."></textarea>
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn"
+                    style="width: 100%; padding: 14px; font-size: 1rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
+                    <i class="fas fa-lock"></i> Encrypt & Submit Results to Doctor
+                </button>
+            </form>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="card" style="text-align: center; padding: 60px; color: var(--text-muted);">
+            <i class="fas fa-check-circle" style="font-size: 4rem; color: #10b981; margin-bottom: 20px;"></i>
+            <h3>All Tests Completed!</h3>
+            <p>No pending test requests at this time.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Test History Tab -->
+<div id="test-history" class="tab-content">
+    <h3 style="margin-bottom: 20px; color: var(--primary);"><i class="fas fa-history"></i> Lab Test History</h3>
+
+    {% if mock_history %}
+    <div class="card"
+        style="padding: 0; overflow: hidden; border: 2px solid #db2777; box-shadow: 0 10px 15px -3px rgba(219, 39, 119, 0.1);">
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr
+                        style="background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%); color: #9d174d; border-bottom: 2px solid #fbcfe8;">
+                        <th style="padding: 15px; text-align: left; font-weight: 700;">Test ID</th>
+                        <th style="padding: 15px; text-align: left; font-weight: 700;">Date</th>
+                        <th style="padding: 15px; text-align: left; font-weight: 700;">Time</th>
+                        <th style="padding: 15px; text-align: left; font-weight: 700;">Patient</th>
+                        <th style="padding: 15px; text-align: left; font-weight: 700;">Patient ID</th>
+                        <th style="padding: 15px; text-align: left; font-weight: 700;">Test Type</th>
+                        <th style="padding: 15px; text-align: left; font-weight: 700;">Results</th>
+                        <th style="padding: 15px; text-align: center; font-weight: 700;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in mock_history %}
+                    <tr style="border-bottom: 1px solid #e5e7eb; transition: all 0.2s ease; cursor: pointer;"
+                        onclick="openTestDetails(this)" data-id="{{ record.id }}" data-date="{{ record.date }}"
+                        data-time="{{ record.time }}" data-patient="{{ record.patient_name }}"
+                        data-patient-id="{{ record.patient_id }}" data-type="{{ record.test_type }}"
+                        data-results="{{ record.results }}" data-status="{{ record.status }}"
+                        data-details='{{ record.details | tojson | safe }}'
+                        onmouseover="this.style.background='#fff1f2'; this.style.transform='scale(1.01)'; this.style.boxShadow='0 4px 12px rgba(236, 72, 153, 0.1)'"
+                        onmouseout="this.style.background='white'; this.style.transform='scale(1)'; this.style.boxShadow='none'">
+                        <td style="padding: 15px; font-weight: 600; color: #db2777;">{{ record.id }}</td>
+                        <td style="padding: 15px;">{{ record.date }}</td>
+                        <td style="padding: 15px;">{{ record.time }}</td>
+                        <td style="padding: 15px; font-weight: 500;">{{ record.patient_name }}</td>
+                        <td style="padding: 15px;">
+                            <span class="badge" style="background: #fce7f3; color: #be185d;">{{ record.patient_id
+                                }}</span>
+                        </td>
+                        <td style="padding: 15px;">{{ record.test_type }}</td>
+                        <td style="padding: 15px; color: var(--text-muted); font-size: 0.9rem;">{{ record.results }}
+                        </td>
+                        <td style="padding: 15px; text-align: center;">
+                            <span class="badge" style="background: #10b981; color: white;">
+                                <i class="fas fa-check-circle"></i> {{ record.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Also show database completed tests if any -->
+    {% if completed %}
+    <h4 style="margin-top: 30px; margin-bottom: 15px; color: var(--primary);">
+        <i class="fas fa-database"></i> Recent Database Records
+    </h4>
+    <div style="display: grid; gap: 15px;">
+        {% for test in completed %}
+        <div class="history-item">
+            <div style="flex: 1;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
+                    <i class="fas fa-check-circle" style="color: #10b981; font-size: 1.2rem;"></i>
+                    <h4 style="margin: 0; color: var(--primary);">{{ test.test_type }}</h4>
+                </div>
+                <p style="margin: 5px 0; color: var(--text-muted); font-size: 0.9rem;">
+                    <strong>Patient:</strong> {{ test.patient.name }} ({{ test.patient.patient_id }}) |
+                    <strong>Requested by:</strong> Dr. {{ test.doctor.username|capitalize }}
+                </p>
+            </div>
+            <div style="text-align: right;">
+                <span class="badge" style="background: #10b981; color: white;">
+                    <i class="fas fa-check"></i> Completed
+                </span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="card" style="text-align: center; padding: 60px; color: var(--text-muted);">
+        <i class="fas fa-inbox" style="font-size: 4rem; color: #cbd5e1; margin-bottom: 20px;"></i>
+        <h3>No Test History</h3>
+        <p>Completed tests will appear here.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Appointments Tab -->
+<div id="appointments" class="tab-content">
+    <h3 style="margin-bottom: 20px; color: var(--primary);"><i class="fas fa-calendar-alt"></i> Today's Appointments
+    </h3>
+
+    {% if appointments %}
+    <div style="display: grid; gap: 15px;">
+        {% for apt in appointments %}
+        <div class="appointment-card">
+            <div class="appointment-time">
+                <i class="fas fa-clock"></i> {{ apt.time }}
+            </div>
+            <div style="flex: 1;">
+                <h4 style="margin: 0 0 5px 0; color: #92400e;">{{ apt.patient }}</h4>
+                <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+                    {% if apt.patient_id != 'N/A' %}
+                    <span class="badge"
+                        style="background: #e0f2fe; color: #0369a1; font-size: 0.85rem; margin-right: 8px;">
+                        <i class="fas fa-id-card"></i> {{ apt.patient_id }}
+                    </span>
+                    {% endif %}
+                    <span class="badge"
+                        style="background: #f59e0b; color: white; font-size: 0.85rem; margin-right: 8px;">
+                        {{ apt.type }}
+                    </span>
+                    {% if apt.room %}
+                    <span class="badge" style="background: #8b5cf6; color: white; font-size: 0.85rem;">
+                        <i class="fas fa-door-open"></i> {{ apt.room }}
+                    </span>
+                    {% endif %}
+                </p>
+            </div>
+            <div>
+                <span class="badge" style="background: #fbbf24; color: #78350f;">
+                    <i class="fas fa-calendar-check"></i> {{ apt.status|capitalize }}
+                </span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card" style="text-align: center; padding: 60px; color: var(--text-muted);">
+        <i class="fas fa-calendar-times" style="font-size: 4rem; color: #cbd5e1; margin-bottom: 20px;"></i>
+        <h3>No Appointments</h3>
+        <p>Your schedule is clear for today.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Test Details Modal -->
+<div id="testDetailsModal" class="modal-overlay" onclick="if(event.target === this) closeTestDetails()">
+    <div class="modal-content pink-theme">
+        <div class="modal-header"
+            style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f9a8d4; padding-bottom: 15px; margin-bottom: 20px;">
+            <h3 style="margin: 0; color: #db2777; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-file-medical-alt"></i> Test Details
+            </h3>
+            <button onclick="closeTestDetails()" class="close-btn"
+                style="background: none; border: none; font-size: 1.8rem; color: #db2777; cursor: pointer; padding: 0 10px;">&times;</button>
+        </div>
+        <div class="modal-body" id="testDetailsBody">
+            <!-- Content filled dynamically -->
+        </div>
+        <div style="margin-top: 25px; text-align: right;">
+            <button onclick="closeTestDetails()"
+                style="padding: 10px 20px; background: #db2777; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Close</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Modal Styles */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 2000;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(4px);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.show {
+        display: flex;
+        opacity: 1;
+    }
+
+    .modal-content.pink-theme {
+        background: linear-gradient(135deg, #fff1f2 0%, #fce7f3 100%);
+        /* Little pink shade inner box */
+        border: 3px solid #db2777;
+        /* Dark pink border */
+        border-radius: 16px;
+        padding: 30px;
+        width: 90%;
+        max-width: 550px;
+        box-shadow: 0 20px 50px rgba(219, 39, 119, 0.25);
+        transform: scale(0.8) translateY(20px);
+        opacity: 0;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        /* Bouncy animation effect */
+    }
+
+    .modal-overlay.show .modal-content.pink-theme {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+    }
+
+    .detail-row {
+        display: flex;
+        margin-bottom: 15px;
+        border-bottom: 1px dashed rgba(219, 39, 119, 0.2);
+        padding-bottom: 10px;
+    }
+
+    .detail-row:last-child {
+        border-bottom: none;
+    }
+
+    .detail-label {
+        font-weight: 600;
+        width: 140px;
+        color: #9d174d;
+        /* Darker pink text */
+    }
+
+    .detail-value {
+        color: #374151;
+        flex: 1;
+        font-weight: 500;
+    }
+</style>
+
+<script>
+    function showTab(tabName) {
+        // Hide all tab contents
+        const tabContents = document.querySelectorAll('.tab-content');
+        tabContents.forEach(content => {
+            content.classList.remove('active');
+        });
+
+        // Remove active class from all tab buttons
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        tabButtons.forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        // Show selected tab content
+        document.getElementById(tabName).classList.add('active');
+
+        // Add active class to clicked button
+        document.getElementById('tab-' + tabName).classList.add('active');
+    }
+
+    function openTestDetails(row) {
+        const modal = document.getElementById('testDetailsModal');
+        const body = document.getElementById('testDetailsBody');
+
+        // Extract data
+        const data = {
+            id: row.getAttribute('data-id'),
+            date: row.getAttribute('data-date'),
+            time: row.getAttribute('data-time'),
+            patient: row.getAttribute('data-patient'),
+            patientId: row.getAttribute('data-patient-id'),
+            type: row.getAttribute('data-type'),
+            results: row.getAttribute('data-results'),
+            status: row.getAttribute('data-status'),
+            details: JSON.parse(row.getAttribute('data-details') || '{}')
+        };
+
+        // Construct Details HTML
+        let detailsHtml = '';
+        if (data.details && Object.keys(data.details).length > 0) {
+            detailsHtml += `<div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed rgba(219, 39, 119, 0.2);">`;
+            for (const [key, value] of Object.entries(data.details)) {
+                detailsHtml += `
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="font-weight: 600; color: #9d174d; width: 50%;">${key}:</span>
+                        <span style="font-weight: 500; color: #333; width: 50%; text-align:right;">${value}</span>
+                    </div>`;
+            }
+            detailsHtml += `</div>`;
+        }
+
+        // Populate Modal
+        body.innerHTML = `
+            <div class="detail-row">
+                <span class="detail-label">Test ID:</span>
+                <span class="detail-value">${data.id}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Patient Name:</span>
+                <span class="detail-value" style="font-size: 1.1em; color: #be185d;">${data.patient}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Patient ID:</span>
+                <span class="detail-value"><span class="badge" style="background: #fce7f3; color: #be185d;">${data.patientId}</span></span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Test Type:</span>
+                <span class="detail-value"><strong>${data.type}</strong></span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Date & Time:</span>
+                <span class="detail-value">${data.date} at ${data.time}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Status:</span>
+                <span class="detail-value"><span class="badge" style="background: #10b981; color: white;">${data.status}</span></span>
+            </div>
+
+            <div style="margin-top: 20px; background: rgba(255, 255, 255, 0.6); padding: 15px; border-radius: 8px; border-left: 4px solid #db2777;">
+                <h5 style="margin: 0 0 10px 0; color: #9d174d; display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-clipboard-check"></i> Results Breakdown
+                </h5>
+                <p style="margin: 0 0 10px 0; font-weight:bold; color: #333;">Summary: ${data.results}</p>
+                ${detailsHtml}
+            </div>
+        `;
+
+        // Show Modal with Animation
+        modal.classList.add('show');
+    }
+
+    function closeTestDetails() {
+        const modal = document.getElementById('testDetailsModal');
+        modal.classList.remove('show');
+    }
+</script>
+
+{% endblock %}
